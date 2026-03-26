@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<!--
+  Trang chủ CineBook
+  
+  Sử dụng layout:decorate để kế thừa layout chính (header, footer)
+  Chỉ cần viết nội dung trong layout:fragment="content"
+-->
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/main-layout}">
+
+<!-- Tiêu đề trang (hiển thị trên tab trình duyệt) -->
+<head>
+    <title>Trang chủ</title>
+</head>
+
+<body>
+<!-- Nội dung trang chủ - thay thế vào layout:fragment="content" của layout -->
+<section layout:fragment="content">
+
+    <!-- ===== D2: HERO BANNER SLIDER ===== -->
+    <div class="hero-slider" id="heroSlider" th:if="${nowShowingMovies != null and !nowShowingMovies.isEmpty()}">
+        <div th:each="movie, stat : ${nowShowingMovies}" th:if="${stat.index < 5}"
+             class="hero-slide" th:classappend="${stat.index == 0 ? 'active' : ''}">
+            <!-- Background blur -->
+            <div class="hero-slide-bg"
+                 th:style="${movie.poster != null ? 'background-image: url(/uploads/' + movie.poster + ')' : 'background: linear-gradient(135deg, #1a1a2e, #0a0a0a)'}"></div>
+            <!-- Content -->
+            <div class="hero-slide-content">
+                <div class="hero-slide-poster" th:if="${movie.poster != null}">
+                    <img th:src="@{'/uploads/' + ${movie.poster}}" th:alt="${movie.title}">
+                </div>
+                <div class="hero-slide-poster" th:if="${movie.poster == null}" style="background:linear-gradient(135deg,#E50914,#FF6B35);display:flex;align-items:center;justify-content:center;">
+                    <i class="bi bi-film text-white" style="font-size:3rem;"></i>
+                </div>
+                <div class="hero-slide-info">
+                    <h1 th:text="${movie.title}">Tên phim</h1>
+                    <div class="hero-meta">
+                        <span><i class="bi bi-clock"></i> <span th:text="${movie.duration}">120</span> phút</span>
+                        <span th:if="${movie.rating > 0}"><i class="bi bi-star-fill text-warning"></i> <span th:text="${#numbers.formatDecimal(movie.rating, 1, 1)}">8.5</span></span>
+                        <span class="badge" th:classappend="${movie.ageRating.name()}" th:text="${movie.ageRating.name()}">P</span>
+                    </div>
+                    <div class="hero-desc" th:text="${movie.description}">Mô tả phim...</div>
+                    <div class="hero-actions">
+                        <a th:href="@{'/movies/' + ${movie.id}}" class="btn btn-accent btn-lg">
+                            <i class="bi bi-ticket-perforated"></i> Mua vé ngay
+                        </a>
+                        <a th:href="@{'/movies/' + ${movie.id}}" class="btn btn-outline-light btn-lg">
+                            <i class="bi bi-info-circle"></i> Chi tiết
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- Arrow buttons -->
+        <button class="slider-arrow prev" onclick="prevSlide()"><i class="bi bi-chevron-left"></i></button>
+        <button class="slider-arrow next" onclick="nextSlide()"><i class="bi bi-chevron-right"></i></button>
+        <!-- Dots -->
+        <div class="slider-dots" id="sliderDots"></div>
+    </div>
+
+    <!-- Fallback hero nếu không có phim -->
+    <div class="hero-banner" th:if="${nowShowingMovies == null or nowShowingMovies.isEmpty()}">
+        <div class="hero-overlay"></div>
+        <div class="container hero-content" data-aos="fade-up">
+            <h1 class="hero-title">
+                Đặt vé xem phim<br>
+                <span class="text-accent">dễ dàng &amp; nhanh chóng</span>
+            </h1>
+            <p class="hero-subtitle">
+                Trải nghiệm điện ảnh đỉnh cao với hệ thống đặt vé trực tuyến CineBook
+            </p>
+            <a th:href="@{/movies}" class="btn btn-accent btn-lg">
+                <i class="bi bi-ticket-perforated"></i> Mua vé ngay
+            </a>
+        </div>
+    </div>
+
+    <!-- ===== PHIM ĐANG CHIẾU ===== -->
+    <div class="container section-movies">
+        <div class="section-header" data-aos="fade-up">
+            <h2><i class="bi bi-play-circle-fill text-accent"></i> Phim Đang Chiếu</h2>
+            <a th:href="@{/movies}" class="btn btn-outline-light btn-sm">
+                Xem tất cả <i class="bi bi-arrow-right"></i>
+            </a>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-6 col-md-4 col-lg-3" 
+                 th:each="movie : ${nowShowingMovies}" 
+                 data-aos="fade-up" data-aos-delay="100">
+                
+                <div class="movie-card">
+                    <!-- Poster phim -->
+                    <div class="movie-poster">
+                        <img th:if="${movie.poster != null}" 
+                             th:src="@{'/uploads/' + ${movie.poster}}" 
+                             th:alt="${movie.title}"
+                             class="poster-img">
+                        <div th:if="${movie.poster == null}" class="poster-placeholder">
+                            <i class="bi bi-film"></i>
+                            <span th:text="${movie.title}">Tên phim</span>
+                        </div>
+                        
+                        <!-- Badge phân loại tuổi -->
+                        <span class="age-badge" th:classappend="${movie.ageRating.name()}"
+                              th:text="${movie.ageRating.name()}">P</span>
+                        
+                        <!-- Overlay khi hover -->
+                        <div class="movie-overlay">
+                            <a th:href="@{'/movies/' + ${movie.id}}" class="btn btn-accent btn-sm">
+                                <i class="bi bi-ticket-perforated"></i> Mua vé
+                            </a>
+                        </div>
+                    </div>
+                    
+                    <!-- Thông tin phim -->
+                    <div class="movie-info">
+                        <h6 class="movie-title" th:text="${movie.title}">Tên phim</h6>
+                        <div class="movie-meta">
+                            <span><i class="bi bi-clock"></i> <span th:text="${movie.duration}">120</span> phút</span>
+                            <span class="movie-rating" th:if="${movie.rating > 0}">
+                                <i class="bi bi-star-fill"></i> 
+                                <span th:text="${#numbers.formatDecimal(movie.rating, 1, 1)}">8.5</span>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Thông báo khi chưa có phim nào -->
+            <div th:if="${#lists.isEmpty(nowShowingMovies)}" class="col-12 text-center py-5">
+                <i class="bi bi-film" style="font-size: 3rem; opacity: 0.3;"></i>
+                <p class="text-secondary mt-2">Chưa có phim đang chiếu</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== PHIM SẮP CHIẾU ===== -->
+    <div class="container section-movies">
+        <div class="section-header" data-aos="fade-up">
+            <h2><i class="bi bi-calendar-event text-warning"></i> Phim Sắp Chiếu</h2>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-6 col-md-4 col-lg-3" 
+                 th:each="movie : ${comingSoonMovies}" 
+                 data-aos="fade-up" data-aos-delay="100">
+                
+                <div class="movie-card coming-soon">
+                    <div class="movie-poster">
+                        <img th:if="${movie.poster != null}" 
+                             th:src="@{'/uploads/' + ${movie.poster}}" 
+                             th:alt="${movie.title}"
+                             class="poster-img">
+                        <div th:if="${movie.poster == null}" class="poster-placeholder">
+                            <i class="bi bi-film"></i>
+                            <span th:text="${movie.title}">Tên phim</span>
+                        </div>
+                        
+                        <span class="coming-soon-badge">Sắp chiếu</span>
+                        <span class="age-badge" th:classappend="${movie.ageRating.name()}"
+                              th:text="${movie.ageRating.name()}">P</span>
+
+                        <!-- Overlay khi hover -->
+                        <div class="movie-overlay">
+                            <a th:href="@{'/movies/' + ${movie.id}}" class="btn btn-warning btn-sm text-dark fw-bold">
+                                <i class="bi bi-info-circle"></i> Xem chi tiết
+                            </a>
+                        </div>
+                    </div>
+                    
+                    <div class="movie-info">
+                        <h6 class="movie-title" th:text="${movie.title}">Tên phim</h6>
+                        <div class="movie-meta">
+                            <span><i class="bi bi-calendar3"></i> 
+                                <span th:text="${#temporals.format(movie.releaseDate, 'dd/MM/yyyy')}">01/01/2026</span>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div th:if="${#lists.isEmpty(comingSoonMovies)}" class="col-12 text-center py-5">
+                <i class="bi bi-calendar-x" style="font-size: 3rem; opacity: 0.3;"></i>
+                <p class="text-secondary mt-2">Chưa có phim sắp chiếu</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- D2: Slider JS -->
+    <script>
+    (function() {
+        var slides = document.querySelectorAll('.hero-slide');
+        var dotsContainer = document.getElementById('sliderDots');
+        if (!slides.length || !dotsContainer) return;
+
+        var current = 0;
+        var total = slides.length;
+        var interval;
+
+        // Create dots
+        for (var i = 0; i < total; i++) {
+            var dot = document.createElement('button');
+            dot.className = 'slider-dot' + (i === 0 ? ' active' : '');
+            dot.setAttribute('data-index', i);
+            dot.addEventListener('click', function() {
+                goToSlide(parseInt(this.getAttribute('data-index')));
+            });
+            dotsContainer.appendChild(dot);
+        }
+
+        function goToSlide(index) {
+            slides[current].classList.remove('active');
+            var dots = dotsContainer.querySelectorAll('.slider-dot');
+            dots[current].classList.remove('active');
+            current = index;
+            slides[current].classList.add('active');
+            dots[current].classList.add('active');
+        }
+
+        window.nextSlide = function() {
+            goToSlide((current + 1) % total);
+            resetInterval();
+        };
+        window.prevSlide = function() {
+            goToSlide((current - 1 + total) % total);
+            resetInterval();
+        };
+
+        function resetInterval() {
+            clearInterval(interval);
+            interval = setInterval(function() { goToSlide((current + 1) % total); }, 5000);
+        }
+
+        // Auto play
+        interval = setInterval(function() { goToSlide((current + 1) % total); }, 5000);
+    })();
+    </script>
+
+</section>
+</body>
+</html>

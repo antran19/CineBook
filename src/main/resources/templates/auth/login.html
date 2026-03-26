@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<!-- Trang Đăng nhập -->
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/main-layout}">
+<head>
+    <title>Đăng nhập</title>
+</head>
+<body>
+<section layout:fragment="content">
+
+    <div class="auth-page">
+        <div class="auth-card" data-aos="fade-up">
+            <!-- Logo -->
+            <div class="auth-header">
+                <i class="bi bi-film auth-logo"></i>
+                <h2>Đăng nhập</h2>
+                <p class="text-secondary">Chào mừng bạn quay lại CineBook</p>
+            </div>
+
+            <!-- Thông báo lỗi đăng nhập -->
+            <div th:if="${param.error}" class="alert alert-danger">
+                <i class="bi bi-exclamation-circle"></i>
+                Tên đăng nhập hoặc mật khẩu không đúng!
+            </div>
+
+            <!-- Thông báo đăng xuất thành công -->
+            <div th:if="${param.logout}" class="alert alert-success">
+                <i class="bi bi-check-circle"></i>
+                Đăng xuất thành công!
+            </div>
+
+            <!-- Thông báo đăng ký thành công -->
+            <div th:if="${successMessage}" class="alert alert-success">
+                <i class="bi bi-check-circle"></i>
+                <span th:text="${successMessage}">Thành công</span>
+            </div>
+
+            <!--
+              Form đăng nhập
+              action="/auth/login": Spring Security sẽ tự xử lý form này
+              method="post": Gửi dữ liệu bằng POST (bảo mật hơn GET)
+            -->
+            <form th:action="@{/auth/login}" method="post">
+                <div class="mb-3">
+                    <label for="username" class="form-label">Tên đăng nhập</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-person"></i></span>
+                        <input type="text" class="form-control" id="username" name="username"
+                               placeholder="Nhập tên đăng nhập" required autofocus>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="password" class="form-label">Mật khẩu</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                        <input type="password" class="form-control" id="password" name="password"
+                               placeholder="Nhập mật khẩu" required>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="remember-me" id="rememberMe">
+                        <label class="form-check-label" for="rememberMe">Ghi nhớ đăng nhập</label>
+                    </div>
+                    <a th:href="@{/auth/forgot-password}" class="text-accent small">Quên mật khẩu?</a>
+                </div>
+
+                <button type="submit" class="btn btn-accent w-100 btn-lg">
+                    <i class="bi bi-box-arrow-in-right"></i> Đăng nhập
+                </button>
+            </form>
+
+            <!-- Divider -->
+            <div class="auth-divider">
+                <span>hoặc</span>
+            </div>
+
+            <!-- Google Login -->
+            <a href="/oauth2/authorization/google" class="btn btn-google w-100 btn-lg">
+                <svg width="18" height="18" viewBox="0 0 48 48" style="margin-right:8px;">
+                    <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+                    <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+                    <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+                    <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+                </svg>
+                Đăng nhập bằng Google
+            </a>
+
+            <div class="auth-footer">
+                <p>Chưa có tài khoản? 
+                    <a th:href="@{/auth/register}" class="text-accent">Đăng ký ngay</a>
+                </p>
+            </div>
+
+            <style>
+                .auth-divider {
+                    position: relative; text-align: center; margin: 20px 0;
+                }
+                .auth-divider::before, .auth-divider::after {
+                    content: ''; position: absolute; top: 50%; width: 42%; height: 1px;
+                    background: rgba(255,255,255,0.1);
+                }
+                .auth-divider::before { left: 0; }
+                .auth-divider::after { right: 0; }
+                .auth-divider span { color: #888; font-size: 0.85rem; }
+                .btn-google {
+                    display: flex; align-items: center; justify-content: center;
+                    background: #fff; color: #333; border: none; font-weight: 600;
+                    border-radius: 8px; transition: all 0.3s;
+                }
+                .btn-google:hover { background: #f0f0f0; color: #333; transform: translateY(-1px); box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
+            </style>
+        </div>
+    </div>
+
+</section>
+</body>
+</html>

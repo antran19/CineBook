@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<!-- BƯỚC 2: Trang chọn combo bắp nước + Customize -->
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/main-layout}">
+<head><title>Chọn combo</title></head>
+<body>
+<section layout:fragment="content">
+    <div class="container" style="padding-top: 100px;">
+        
+        <!-- Thông tin phim -->
+        <div class="booking-movie-info" data-aos="fade-up">
+            <h4 th:text="${showtime.movie.title}">Tên phim</h4>
+            <div class="booking-meta">
+                <span><i class="bi bi-calendar3"></i> <span th:text="${#temporals.format(showtime.startTime, 'dd/MM - HH:mm')}">22/03 - 19:00</span></span>
+                <span><i class="bi bi-geo-alt"></i> <span th:text="${showtime.screen.cinema.name + ' - ' + showtime.screen.name}">Rạp - Phòng</span></span>
+                <span><i class="bi bi-ticket"></i> 
+                    <span th:each="seat, stat : ${selectedSeats}">
+                        <span th:text="${seat.displayName}">A1</span><span th:if="${!stat.last}">, </span>
+                    </span>
+                </span>
+            </div>
+        </div>
+
+        <h3 class="mt-4" data-aos="fade-up"><i class="bi bi-cup-straw text-accent"></i> Chọn Combo Bắp Nước</h3>
+
+        <form th:action="@{/bookings/confirm}" method="post" id="comboForm">
+            <input type="hidden" name="showtimeId" th:value="${showtime.id}">
+            <th:block th:each="seatId : ${seatIds}">
+                <input type="hidden" name="seatIds" th:value="${seatId}">
+            </th:block>
+
+            <div class="row g-4 mt-2">
+                <div class="col-md-8">
+                    <!-- Danh sách combo -->
+                    <div th:each="combo, comboStat : ${combos}" class="combo-card" data-aos="fade-up">
+                        <div class="combo-info">
+                            <div class="combo-icon">
+                                <i class="bi bi-basket2-fill"></i>
+                            </div>
+                            <div>
+                                <h5 class="mb-1" th:text="${combo.name}">Combo Solo</h5>
+                                <p class="text-secondary mb-1" th:text="${combo.description}">1 Bắp + 1 Nước</p>
+                                <span class="text-accent fw-bold" th:text="${#numbers.formatDecimal(combo.price, 0, 'COMMA', 0, 'POINT')} + '₫'">89.000₫</span>
+                            </div>
+                        </div>
+                        <div class="combo-quantity">
+                            <input type="hidden" name="comboIds" th:value="${combo.id}">
+                            <button type="button" class="btn btn-sm btn-outline-light qty-btn" onclick="changeQty(this, -1)">-</button>
+                            <input type="number" name="comboQuantities" value="0" min="0" max="10" class="qty-input" readonly
+                                   th:data-price="${combo.price}" th:data-index="${comboStat.index}">
+                            <button type="button" class="btn btn-sm btn-outline-light qty-btn" onclick="changeQty(this, 1)">+</button>
+                        </div>
+
+                        <!-- Customize Options (hiện khi qty > 0) -->
+                        <div class="customize-panel" th:id="'customize-' + ${comboStat.index}" style="display:none;">
+                            <div class="row g-3 mt-2">
+                                <!-- Vị bắp -->
+                                <div class="col-md-6">
+                                    <label class="form-label small text-secondary"><i class="bi bi-stars"></i> Vị bắp rang</label>
+                                    <div class="flavor-options">
+                                        <label class="flavor-btn">
+                                            <input type="radio" th:name="'popcornFlavors[' + ${comboStat.index} + ']'" value="Bơ" checked>
+                                            <span>🧈 Bơ</span>
+                                        </label>
+                                        <label class="flavor-btn">
+                                            <input type="radio" th:name="'popcornFlavors[' + ${comboStat.index} + ']'" value="Phô Mai">
+                                            <span>🧀 Phô Mai</span>
+                                        </label>
+                                        <label class="flavor-btn">
+                                            <input type="radio" th:name="'popcornFlavors[' + ${comboStat.index} + ']'" value="Caramel">
+                                            <span>🍯 Caramel</span>
+                                        </label>
+                                    </div>
+                                </div>
+                                <!-- Cỡ nước -->
+                                <div class="col-md-6">
+                                    <label class="form-label small text-secondary"><i class="bi bi-cup-straw"></i> Cỡ nước</label>
+                                    <div class="flavor-options">
+                                        <label class="flavor-btn">
+                                            <input type="radio" th:name="'drinkSizes[' + ${comboStat.index} + ']'" value="M" checked data-extra="0">
+                                            <span>M</span>
+                                        </label>
+                                        <label class="flavor-btn">
+                                            <input type="radio" th:name="'drinkSizes[' + ${comboStat.index} + ']'" value="L" data-extra="5000">
+                                            <span>L <small class="text-success">+5K</small></span>
+                                        </label>
+                                        <label class="flavor-btn">
+                                            <input type="radio" th:name="'drinkSizes[' + ${comboStat.index} + ']'" value="XL" data-extra="10000">
+                                            <span>XL <small class="text-success">+10K</small></span>
+                                        </label>
+                                    </div>
+                                </div>
+                                <!-- Loại nước -->
+                                <div class="col-md-12 mt-2">
+                                    <label class="form-label small text-secondary"><i class="bi bi-droplet-half"></i> Loại nước</label>
+                                    <div class="flavor-options">
+                                        <label class="flavor-btn">
+                                            <input type="radio" th:name="'drinkTypes[' + ${comboStat.index} + ']'" value="Coca-Cola" checked>
+                                            <span>🥤 Coca-Cola</span>
+                                        </label>
+                                        <label class="flavor-btn">
+                                            <input type="radio" th:name="'drinkTypes[' + ${comboStat.index} + ']'" value="Pepsi">
+                                            <span>🥤 Pepsi</span>
+                                        </label>
+                                        <label class="flavor-btn">
+                                            <input type="radio" th:name="'drinkTypes[' + ${comboStat.index} + ']'" value="7Up">
+                                            <span>🍋 7Up</span>
+                                        </label>
+                                        <label class="flavor-btn">
+                                            <input type="radio" th:name="'drinkTypes[' + ${comboStat.index} + ']'" value="Trà Đào">
+                                            <span>🍑 Trà Đào</span>
+                                        </label>
+                                        <label class="flavor-btn">
+                                            <input type="radio" th:name="'drinkTypes[' + ${comboStat.index} + ']'" value="Nước Suối">
+                                            <span>💧 Nước Suối</span>
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div th:if="${#lists.isEmpty(combos)}" class="text-center py-4">
+                        <p class="text-secondary">Chưa có combo nào</p>
+                    </div>
+                </div>
+
+                <!-- Tóm tắt đơn hàng -->
+                <div class="col-md-4">
+                    <div class="order-summary" data-aos="fade-up">
+                        <h5><i class="bi bi-receipt"></i> Tóm tắt</h5>
+                        <hr>
+                        <div class="summary-row">
+                            <span>Vé (<span th:text="${#lists.size(selectedSeats)}">2</span> ghế)</span>
+                            <span th:text="${#numbers.formatDecimal(seatTotal, 0, 'COMMA', 0, 'POINT')} + '₫'">150.000₫</span>
+                        </div>
+                        <div class="summary-row">
+                            <span>Combo</span>
+                            <span id="comboTotalLabel">0₫</span>
+                        </div>
+                        <div class="summary-row" id="drinkUpgradeRow" style="display:none;">
+                            <span class="small text-success">↑ Nâng cỡ nước</span>
+                            <span id="drinkUpgradeLabel" class="small text-success">0₫</span>
+                        </div>
+                        <hr>
+                        <div class="summary-row total-row">
+                            <span>Tổng cộng</span>
+                            <span id="grandTotalLabel" class="text-accent" th:data-seattotal="${seatTotal}">
+                                <span th:text="${#numbers.formatDecimal(seatTotal, 0, 'COMMA', 0, 'POINT')} + '₫'">150.000₫</span>
+                            </span>
+                        </div>
+                        <button type="submit" class="btn btn-accent btn-lg w-100 mt-3">
+                            <i class="bi bi-credit-card"></i> Tiếp tục thanh toán
+                        </button>
+                        <a th:href="@{/bookings/select-seat(showtimeId=${showtime.id})}" class="btn btn-outline-light w-100 mt-2">
+                            <i class="bi bi-arrow-left"></i> Quay lại chọn ghế
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <style>
+        .customize-panel {
+            width: 100%; padding: 12px 16px; margin-top: 12px;
+            background: rgba(255,255,255,0.03); border-radius: 10px;
+            border: 1px solid rgba(255,255,255,0.06);
+            animation: slideDown 0.3s ease;
+        }
+        @keyframes slideDown { from { opacity:0; transform: translateY(-8px); } to { opacity:1; transform: translateY(0); } }
+        .flavor-options { display: flex; gap: 8px; flex-wrap: wrap; }
+        .flavor-btn { cursor: pointer; }
+        .flavor-btn input { display: none; }
+        .flavor-btn span {
+            display: inline-block; padding: 6px 14px; border-radius: 20px;
+            background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+            font-size: 0.85rem; transition: all 0.2s; color: #ccc;
+        }
+        .flavor-btn input:checked + span {
+            background: linear-gradient(135deg, #e74c3c22, #e74c3c44);
+            border-color: #e74c3c; color: #fff;
+        }
+        .flavor-btn:hover span { border-color: #e74c3c88; }
+        .combo-card { flex-wrap: wrap; }
+    </style>
+
+    <script>
+        function changeQty(btn, delta) {
+            const input = btn.parentElement.querySelector('.qty-input');
+            let val = parseInt(input.value) + delta;
+            if (val < 0) val = 0;
+            if (val > 10) val = 10;
+            input.value = val;
+
+            // Hiện/ẩn customize panel
+            const idx = input.dataset.index;
+            const panel = document.getElementById('customize-' + idx);
+            if (panel) panel.style.display = val > 0 ? 'block' : 'none';
+
+            updateComboTotal();
+        }
+
+        function updateComboTotal() {
+            let comboTotal = 0;
+            let drinkUpgrade = 0;
+            document.querySelectorAll('.qty-input').forEach(input => {
+                const price = parseFloat(input.dataset.price);
+                const qty = parseInt(input.value);
+                comboTotal += price * qty;
+
+                // Tính phụ phí nâng cỡ nước
+                if (qty > 0) {
+                    const idx = input.dataset.index;
+                    const checkedSize = document.querySelector(`input[name="drinkSizes[${idx}]"]:checked`);
+                    if (checkedSize) {
+                        drinkUpgrade += parseInt(checkedSize.dataset.extra || 0) * qty;
+                    }
+                }
+            });
+
+            document.getElementById('comboTotalLabel').textContent = 
+                new Intl.NumberFormat('vi-VN').format(comboTotal) + '₫';
+
+            const upgradeRow = document.getElementById('drinkUpgradeRow');
+            if (drinkUpgrade > 0) {
+                upgradeRow.style.display = 'flex';
+                document.getElementById('drinkUpgradeLabel').textContent = 
+                    '+' + new Intl.NumberFormat('vi-VN').format(drinkUpgrade) + '₫';
+            } else {
+                upgradeRow.style.display = 'none';
+            }
+
+            const seatTotal = parseFloat(document.getElementById('grandTotalLabel').dataset.seattotal);
+            document.getElementById('grandTotalLabel').textContent = 
+                new Intl.NumberFormat('vi-VN').format(seatTotal + comboTotal + drinkUpgrade) + '₫';
+        }
+
+        // Khi thay đổi cỡ nước → cập nhật tổng 
+        document.querySelectorAll('input[name^="drinkSizes"]').forEach(radio => {
+            radio.addEventListener('change', updateComboTotal);
+        });
+    </script>
+</section>
+</body>
+</html>

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/staff-layout}">
+<head><title>Dashboard Nhân viên</title></head>
+<body>
+<span layout:fragment="pageTitle"><i class="bi bi-speedometer2"></i> Dashboard Nhân viên</span>
+<section layout:fragment="staffContent">
+    <div class="row g-3 mb-4">
+        <div class="col-md-6">
+            <div class="stat-card">
+                <div class="stat-icon" style="background: linear-gradient(135deg, #2ed573, #7bed9f);">
+                    <i class="bi bi-ticket-perforated"></i>
+                </div>
+                <div class="stat-info">
+                    <span class="stat-value" th:text="${totalBookings}">0</span>
+                    <span class="stat-label">Tổng đơn vé trong hệ thống</span>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <a th:href="@{/staff/check-ticket}" class="text-decoration-none">
+                <div class="stat-card" style="cursor: pointer;">
+                    <div class="stat-icon" style="background: linear-gradient(135deg, #3742fa, #70a1ff);">
+                        <i class="bi bi-qr-code-scan"></i>
+                    </div>
+                    <div class="stat-info">
+                        <span class="stat-value">Soát vé</span>
+                        <span class="stat-label">Nhập mã vé để kiểm tra →</span>
+                    </div>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <div class="admin-card">
+        <div class="admin-card-header"><h6><i class="bi bi-info-circle"></i> Hướng dẫn</h6></div>
+        <div class="admin-card-body">
+            <ol style="line-height: 2;">
+                <li>Vào <strong>Soát vé</strong> → Nhập mã vé khách hàng</li>
+                <li>Kiểm tra trạng thái: <span class="badge bg-success">CONFIRMED</span> = Vé hợp lệ</li>
+                <li>Nhấn <strong>"Đánh dấu đã sử dụng"</strong> sau khi cho khách vào phòng</li>
+                <li>Vé chuyển sang <span class="badge bg-info">USED</span> = Đã soát</li>
+            </ol>
+        </div>
+    </div>
+</section>
+</body>
+</html>

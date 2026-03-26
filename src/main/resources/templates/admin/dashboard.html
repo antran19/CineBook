@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<!-- Admin Dashboard - Thống kê tổng quan + Biểu đồ doanh thu -->
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/admin-layout}">
+<head>
+    <title>Dashboard</title>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+<span layout:fragment="pageTitle">
+    <i class="bi bi-speedometer2"></i> Dashboard
+</span>
+
+<section layout:fragment="adminContent">
+    <!-- STAT CARDS -->
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-lg-3">
+            <div class="stat-card">
+                <div class="stat-icon" style="background: linear-gradient(135deg, #E50914, #ff4757);">
+                    <i class="bi bi-camera-reels"></i>
+                </div>
+                <div class="stat-info">
+                    <span class="stat-value" th:text="${totalMovies}">0</span>
+                    <span class="stat-label">Tổng phim</span>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="stat-card">
+                <div class="stat-icon" style="background: linear-gradient(135deg, #2ed573, #7bed9f);">
+                    <i class="bi bi-people"></i>
+                </div>
+                <div class="stat-info">
+                    <span class="stat-value" th:text="${totalUsers}">0</span>
+                    <span class="stat-label">Người dùng</span>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="stat-card">
+                <div class="stat-icon" style="background: linear-gradient(135deg, #3742fa, #70a1ff);">
+                    <i class="bi bi-ticket-perforated"></i>
+                </div>
+                <div class="stat-info">
+                    <span class="stat-value" th:text="${totalBookings}">0</span>
+                    <span class="stat-label">Tổng đơn vé</span>
+                </div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="stat-card">
+                <div class="stat-icon" style="background: linear-gradient(135deg, #ff6348, #ffa502);">
+                    <i class="bi bi-currency-dollar"></i>
+                </div>
+                <div class="stat-info">
+                    <span class="stat-value" th:text="${#numbers.formatDecimal(todayRevenue, 0, 'COMMA', 0, 'POINT')}">0</span>
+                    <span class="stat-label">Doanh thu hôm nay (₫)</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== BIỂU ĐỒ ===== -->
+    <div class="row g-3 mb-4">
+        <!-- Biểu đồ doanh thu 7 ngày -->
+        <div class="col-lg-8">
+            <div class="admin-card">
+                <div class="admin-card-header">
+                    <h6><i class="bi bi-graph-up-arrow"></i> Doanh thu 7 ngày gần nhất</h6>
+                </div>
+                <div class="admin-card-body" style="padding: 20px;">
+                    <canvas id="revenueChart" height="280"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Biểu đồ phim bán chạy -->
+        <div class="col-lg-4">
+            <div class="admin-card">
+                <div class="admin-card-header">
+                    <h6><i class="bi bi-bar-chart-fill"></i> Top phim bán chạy</h6>
+                </div>
+                <div class="admin-card-body" style="padding: 20px;">
+                    <canvas id="topMoviesChart" height="280"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== ĐƠN CHỜ XÁC NHẬN CHUYỂN KHOẢN ===== -->
+    <div class="row g-3 mb-4" th:if="${pendingTransfers != null and !pendingTransfers.isEmpty()}">
+        <div class="col-12">
+            <div class="admin-card" style="border: 1px solid rgba(255,193,7,0.3);">
+                <div class="admin-card-header" style="background: rgba(255,193,7,0.08);">
+                    <h6 style="color:#FFC107;">
+                        <i class="bi bi-exclamation-triangle-fill"></i> 
+                        Đơn chờ xác nhận chuyển khoản 
+                        <span class="badge bg-warning text-dark ms-2" th:text="${pendingTransfers.size()}">0</span>
+                    </h6>
+                </div>
+                <div class="table-responsive">
+                    <table class="table admin-table">
+                        <thead>
+                            <tr>
+                                <th>Mã vé</th>
+                                <th>Khách hàng</th>
+                                <th>Phim</th>
+                                <th>Số tiền</th>
+                                <th>Thời gian đặt</th>
+                                <th>Hành động</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="b : ${pendingTransfers}">
+                                <td class="fw-bold text-warning" th:text="${b.bookingCode}">CB123</td>
+                                <td th:text="${b.user.fullName}">Nguyễn Văn A</td>
+                                <td th:text="${b.showtime.movie.title}">Phim</td>
+                                <td class="text-accent fw-bold" 
+                                    th:text="${#numbers.formatDecimal(b.finalAmount, 0, 'COMMA', 0, 'POINT')} + '₫'">150,000₫</td>
+                                <td th:text="${#temporals.format(b.createdAt, 'HH:mm dd/MM')}">00:10 25/03</td>
+                                <td>
+                                    <form th:action="@{'/bookings/admin/verify-transfer/' + ${b.bookingCode}}" 
+                                          method="post" style="display:inline;">
+                                        <button type="submit" class="btn btn-sm btn-success me-1"
+                                                onclick="return confirm('Xác nhận đã nhận tiền cho đơn ' + this.closest('tr').querySelector('td').textContent + '?')">
+                                            <i class="bi bi-check-lg"></i> Đã nhận tiền
+                                        </button>
+                                    </form>
+                                    <form th:action="@{'/bookings/cancel/' + ${b.bookingCode}}" 
+                                          method="post" style="display:inline;">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger"
+                                                onclick="return confirm('Từ chối đơn này?')">
+                                            <i class="bi bi-x-lg"></i> Từ chối
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <!-- ĐƠN ĐẶT VÉ GẦN ĐÂY -->
+        <div class="col-lg-8">
+            <div class="admin-card">
+                <div class="admin-card-header">
+                    <h6><i class="bi bi-clock-history"></i> Đơn đặt vé gần đây</h6>
+                    <a th:href="@{/admin/bookings}" class="btn btn-sm btn-outline-light">Xem tất cả</a>
+                </div>
+                <div class="table-responsive">
+                    <table class="table admin-table">
+                        <thead>
+                            <tr>
+                                <th>Mã vé</th>
+                                <th>Khách hàng</th>
+                                <th>Phim</th>
+                                <th>Tổng tiền</th>
+                                <th>Trạng thái</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="b : ${recentBookings}">
+                                <td class="fw-bold" th:text="${b.bookingCode}">CB123</td>
+                                <td th:text="${b.user.fullName}">Nguyễn Văn A</td>
+                                <td th:text="${b.showtime.movie.title}">Phim</td>
+                                <td class="text-accent" th:text="${#numbers.formatDecimal(b.finalAmount, 0, 'COMMA', 0, 'POINT')} + '₫'">150,000₫</td>
+                                <td>
+                                    <span class="badge"
+                                          th:classappend="${b.status.name() == 'CONFIRMED' ? 'bg-success' : (b.status.name() == 'PENDING' ? 'bg-warning' : (b.status.name() == 'PENDING_VERIFICATION' ? 'bg-info' : 'bg-danger'))}"
+                                          th:text="${b.status.name() == 'PENDING_VERIFICATION' ? 'Chờ xác nhận' : b.status.name()}">CONFIRMED</span>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(recentBookings)}">
+                                <td colspan="5" class="text-center text-secondary">Chưa có đơn đặt vé nào</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- PHIM ĐANG CHIẾU + DOANH THU THÁNG -->
+        <div class="col-lg-4">
+            <div class="admin-card">
+                <div class="admin-card-header">
+                    <h6><i class="bi bi-film"></i> Đang chiếu</h6>
+                </div>
+                <div class="admin-card-body">
+                    <div th:each="m : ${nowShowingMovies}" class="now-showing-item">
+                        <div>
+                            <strong th:text="${m.title}">Phim</strong>
+                            <small class="d-block text-secondary" th:text="${m.duration + ' phút'}">120 phút</small>
+                        </div>
+                        <span class="badge bg-success" th:text="${m.status.name()}">NOW_SHOWING</span>
+                    </div>
+                    <p th:if="${#lists.isEmpty(nowShowingMovies)}" class="text-secondary text-center py-3">
+                        Chưa có phim đang chiếu
+                    </p>
+                </div>
+            </div>
+
+            <!-- DOANH THU THÁNG -->
+            <div class="admin-card mt-3">
+                <div class="admin-card-header">
+                    <h6><i class="bi bi-graph-up"></i> Doanh thu tháng</h6>
+                </div>
+                <div class="admin-card-body text-center py-4">
+                    <h2 class="text-accent mb-0" th:text="${#numbers.formatDecimal(monthRevenue, 0, 'COMMA', 0, 'POINT')} + '₫'">0₫</h2>
+                    <small class="text-secondary">Tổng doanh thu tháng này</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== JAVASCRIPT CHART.JS ===== -->
+    <script th:inline="javascript">
+    document.addEventListener('DOMContentLoaded', function() {
+        // Dữ liệu từ server (Thymeleaf inline)
+        const labels = /*[[${chartLabels}]]*/ [];
+        const revenueData = /*[[${chartData}]]*/ [];
+        const movieNames = /*[[${topMovieNames}]]*/ [];
+        const movieTickets = /*[[${topMovieTickets}]]*/ [];
+
+        // ===== BIỂU ĐỒ DOANH THU 7 NGÀY (Line Chart) =====
+        const revenueCtx = document.getElementById('revenueChart');
+        if (revenueCtx) {
+            new Chart(revenueCtx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Doanh thu (₫)',
+                        data: revenueData,
+                        borderColor: '#E50914',
+                        backgroundColor: 'rgba(229, 9, 20, 0.1)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.4,         // Đường cong mượt
+                        pointRadius: 5,
+                        pointBackgroundColor: '#E50914',
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 2,
+                        pointHoverRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            labels: { color: '#ccc', font: { size: 12 } }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(ctx) {
+                                    return ctx.parsed.y.toLocaleString('vi-VN') + '₫';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            ticks: { color: '#999' },
+                            grid: { color: 'rgba(255,255,255,0.05)' }
+                        },
+                        y: {
+                            ticks: {
+                                color: '#999',
+                                callback: function(v) { return v.toLocaleString('vi-VN') + '₫'; }
+                            },
+                            grid: { color: 'rgba(255,255,255,0.05)' }
+                        }
+                    }
+                }
+            });
+        }
+
+        // ===== BIỂU ĐỒ TOP PHIM (Doughnut Chart) =====
+        const topCtx = document.getElementById('topMoviesChart');
+        if (topCtx) {
+            const colors = ['#E50914', '#ff6348', '#ffa502', '#2ed573', '#3742fa'];
+            if (movieNames.length > 0) {
+                new Chart(topCtx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: movieNames,
+                        datasets: [{
+                            data: movieTickets,
+                            backgroundColor: colors.slice(0, movieNames.length),
+                            borderColor: '#1a1a2e',
+                            borderWidth: 3
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: {
+                                    color: '#ccc',
+                                    font: { size: 11 },
+                                    padding: 12,
+                                    usePointStyle: true
+                                }
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(ctx) {
+                                        return ctx.label + ': ' + ctx.parsed + ' vé';
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            } else {
+                // Chưa có dữ liệu
+                topCtx.parentElement.innerHTML =
+                    '<div class="text-center text-secondary py-5">' +
+                    '<i class="bi bi-bar-chart" style="font-size: 3rem;"></i>' +
+                    '<p class="mt-2">Chưa có dữ liệu bán vé</p></div>';
+            }
+        }
+    });
+    </script>
+</section>
+</body>
+</html>

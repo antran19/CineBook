@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<!-- Admin - Quản lý phim -->
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/admin-layout}">
+<head><title>Quản lý phim</title></head>
+<body>
+<span layout:fragment="pageTitle">
+    <i class="bi bi-camera-reels"></i> Quản lý phim
+</span>
+
+<section layout:fragment="adminContent">
+    <!-- Header + Nút thêm -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <p class="text-secondary mb-0">
+            Tổng: <strong th:text="${#lists.size(movies)}">0</strong> phim
+        </p>
+        <a th:href="@{/admin/movies/add}" class="btn btn-accent">
+            <i class="bi bi-plus-lg"></i> Thêm phim mới
+        </a>
+    </div>
+
+    <!-- Bảng danh sách phim -->
+    <div class="admin-card">
+        <div class="table-responsive">
+            <table class="table admin-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Tên phim</th>
+                        <th>Thể loại</th>
+                        <th>Thời lượng</th>
+                        <th>Độ tuổi</th>
+                        <th>Trạng thái</th>
+                        <th>Điểm</th>
+                        <th>Hành động</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="m : ${movies}">
+                        <td th:text="${m.id}">1</td>
+                        <td>
+                            <strong th:text="${m.title}">Tên phim</strong>
+                            <small class="d-block text-secondary" th:if="${m.titleEn}" th:text="${m.titleEn}"></small>
+                        </td>
+                        <td>
+                            <span th:each="g : ${m.genres}" class="badge bg-dark border me-1" th:text="${g.name}">Thể loại</span>
+                        </td>
+                        <td th:text="${m.duration + ' phút'}">120 phút</td>
+                        <td>
+                            <span class="badge" 
+                                  th:classappend="${m.ageRating.name() == 'P' ? 'bg-success' : (m.ageRating.name() == 'C18' ? 'bg-danger' : 'bg-warning')}"
+                                  th:text="${m.ageRating.name()}">P</span>
+                        </td>
+                        <td>
+                            <span class="badge"
+                                  th:classappend="${m.status.name() == 'NOW_SHOWING' ? 'bg-success' : (m.status.name() == 'COMING_SOON' ? 'bg-info' : 'bg-secondary')}"
+                                  th:text="${m.status.name() == 'NOW_SHOWING' ? 'Đang chiếu' : (m.status.name() == 'COMING_SOON' ? 'Sắp chiếu' : 'Hết chiếu')}">
+                                Đang chiếu
+                            </span>
+                        </td>
+                        <td>
+                            <i class="bi bi-star-fill text-warning" th:if="${m.rating > 0}"></i>
+                            <span th:text="${m.rating > 0 ? #numbers.formatDecimal(m.rating, 1, 1) : '-'}">8.5</span>
+                        </td>
+                        <td>
+                            <div class="d-flex gap-1">
+                                <a th:href="@{/admin/movies/edit/{id}(id=${m.id})}" 
+                                   class="btn btn-sm btn-outline-primary" title="Sửa">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <form th:action="@{/admin/movies/delete/{id}(id=${m.id})}" method="post"
+                                      onsubmit="return confirm('Bạn chắc chắn muốn xóa phim này?')">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Xóa">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+</body>
+</html>

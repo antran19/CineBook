@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<!-- Trang Đăng ký tài khoản -->
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/main-layout}">
+<head>
+    <title>Đăng ký</title>
+</head>
+<body>
+<section layout:fragment="content">
+
+    <div class="auth-page">
+        <div class="auth-card auth-card-register" data-aos="fade-up">
+            <div class="auth-header">
+                <i class="bi bi-person-plus auth-logo"></i>
+                <h2>Đăng ký tài khoản</h2>
+                <p class="text-secondary">Tham gia CineBook để đặt vé dễ dàng</p>
+            </div>
+
+            <!--
+              th:object="${user}": Gắn form này với object User từ Controller
+              th:field="*{username}": Gắn input này với field username của User
+              → Khi submit, Spring tự map dữ liệu vào object User
+            -->
+            <form th:action="@{/auth/register}" th:object="${user}" method="post">
+
+                <!-- Họ tên -->
+                <div class="mb-3">
+                    <label for="fullName" class="form-label">Họ và tên *</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-person"></i></span>
+                        <input type="text" class="form-control" id="fullName" 
+                               th:field="*{fullName}" placeholder="Nguyễn Văn A" required>
+                    </div>
+                    <!-- Hiển thị lỗi validate nếu có -->
+                    <div class="text-danger small" th:if="${#fields.hasErrors('fullName')}" 
+                         th:errors="*{fullName}"></div>
+                </div>
+
+                <!-- Tên đăng nhập -->
+                <div class="mb-3">
+                    <label for="username" class="form-label">Tên đăng nhập *</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-at"></i></span>
+                        <input type="text" class="form-control" id="username" 
+                               th:field="*{username}" placeholder="nguyenvana" required>
+                    </div>
+                    <div class="text-danger small" th:if="${#fields.hasErrors('username')}" 
+                         th:errors="*{username}"></div>
+                </div>
+
+                <!-- Email -->
+                <div class="mb-3">
+                    <label for="email" class="form-label">Email *</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+                        <input type="email" class="form-control" id="email" 
+                               th:field="*{email}" placeholder="email@gmail.com" required>
+                    </div>
+                    <div class="text-danger small" th:if="${#fields.hasErrors('email')}" 
+                         th:errors="*{email}"></div>
+                </div>
+
+                <!-- Mật khẩu -->
+                <div class="mb-3">
+                    <label for="password" class="form-label">Mật khẩu *</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                        <input type="password" class="form-control" id="password" 
+                               th:field="*{password}" placeholder="Ít nhất 6 ký tự" required>
+                    </div>
+                </div>
+
+                <!-- Số điện thoại -->
+                <div class="mb-3">
+                    <label for="phone" class="form-label">Số điện thoại</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-telephone"></i></span>
+                        <input type="tel" class="form-control" id="phone" 
+                               th:field="*{phone}" placeholder="0912345678">
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-accent w-100 btn-lg">
+                    <i class="bi bi-person-plus"></i> Đăng ký
+                </button>
+            </form>
+
+            <div class="auth-footer">
+                <p>Đã có tài khoản?
+                    <a th:href="@{/auth/login}" class="text-accent">Đăng nhập</a>
+                </p>
+            </div>
+        </div>
+    </div>
+
+</section>
+</body>
+</html>

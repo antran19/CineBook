@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<!-- Trang danh sách phim với lọc nâng cao -->
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/main-layout}">
+<head><title>Phim</title></head>
+<body>
+<section layout:fragment="content">
+    <div class="container" style="padding-top: 100px; min-height: 80vh;">
+        
+        <!-- Tiêu đề + Status Filter -->
+        <div class="section-header" data-aos="fade-up">
+            <h2><i class="bi bi-camera-reels text-accent"></i> Danh Sách Phim</h2>
+            <div class="btn-group">
+                <a th:each="s : ${allStatuses}" 
+                   th:href="@{/movies(status=${s.name()}, genre=${selectedGenre}, age=${selectedAge}, sort=${selectedSort})}"
+                   th:text="${s.name() == 'NOW_SHOWING' ? 'Đang chiếu' : (s.name() == 'COMING_SOON' ? 'Sắp chiếu' : 'Đã kết thúc')}"
+                   th:classappend="${s == currentStatus ? 'btn-accent' : 'btn-outline-light'}"
+                   class="btn btn-sm">
+                </a>
+            </div>
+        </div>
+
+        <!-- A3: BỘ LỌC NÂNG CAO -->
+        <div class="filter-bar" data-aos="fade-up" data-aos-delay="100">
+            <form th:action="@{/movies}" method="get" class="d-flex flex-wrap gap-3 align-items-end">
+                <input type="hidden" name="status" th:value="${currentStatus.name()}">
+                
+                <!-- Lọc theo Thể loại -->
+                <div class="filter-group">
+                    <label class="filter-label"><i class="bi bi-tags"></i> Thể loại</label>
+                    <select name="genre" class="form-select form-select-sm filter-select" onchange="this.form.submit()">
+                        <option value="">Tất cả</option>
+                        <option th:each="g : ${genres}" th:value="${g.id}" th:text="${g.name}"
+                                th:selected="${selectedGenre != null and selectedGenre == g.id}">Genre</option>
+                    </select>
+                </div>
+
+                <!-- Lọc theo Tuổi -->
+                <div class="filter-group">
+                    <label class="filter-label"><i class="bi bi-person-badge"></i> Phân loại</label>
+                    <select name="age" class="form-select form-select-sm filter-select" onchange="this.form.submit()">
+                        <option value="">Tất cả</option>
+                        <option th:each="a : ${ageRatings}" th:value="${a.name()}" th:text="${a.name()}"
+                                th:selected="${selectedAge != null and selectedAge == a.name()}">P</option>
+                    </select>
+                </div>
+
+                <!-- Sắp xếp -->
+                <div class="filter-group">
+                    <label class="filter-label"><i class="bi bi-sort-down"></i> Sắp xếp</label>
+                    <select name="sort" class="form-select form-select-sm filter-select" onchange="this.form.submit()">
+                        <option value="newest" th:selected="${selectedSort == 'newest'}">Mới nhất</option>
+                        <option value="rating" th:selected="${selectedSort == 'rating'}">Đánh giá cao</option>
+                        <option value="name" th:selected="${selectedSort == 'name'}">Tên A-Z</option>
+                        <option value="duration" th:selected="${selectedSort == 'duration'}">Thời lượng</option>
+                    </select>
+                </div>
+
+                <!-- Nút xóa bộ lọc -->
+                <a th:href="@{/movies(status=${currentStatus.name()})}" class="btn btn-sm btn-outline-secondary" title="Xóa bộ lọc">
+                    <i class="bi bi-x-circle"></i> Xóa lọc
+                </a>
+            </form>
+
+            <!-- Kết quả -->
+            <div class="filter-result mt-2">
+                <span class="text-secondary small">
+                    <i class="bi bi-film"></i> Tìm thấy <strong class="text-accent" th:text="${movies.size()}">0</strong> phim
+                </span>
+            </div>
+        </div>
+
+        <!-- Danh sách phim -->
+        <div class="row g-4 mt-2">
+            <div class="col-6 col-md-4 col-lg-3" th:each="movie : ${movies}" data-aos="fade-up">
+                <div class="movie-card">
+                    <div class="movie-poster">
+                        <div th:if="${movie.poster == null}" class="poster-placeholder">
+                            <i class="bi bi-film"></i>
+                            <span th:text="${movie.title}">Tên phim</span>
+                        </div>
+                        <img th:if="${movie.poster != null}" th:src="@{'/uploads/' + ${movie.poster}}" class="poster-img" th:alt="${movie.title}">
+                        <span class="age-badge" th:classappend="${movie.ageRating.name()}" th:text="${movie.ageRating.name()}">P</span>
+                        <div class="movie-overlay">
+                            <a th:href="@{'/movies/' + ${movie.id}}" class="btn btn-accent btn-sm">
+                                <i class="bi bi-info-circle"></i> Chi tiết
+                            </a>
+                        </div>
+                    </div>
+                    <div class="movie-info">
+                        <h6 class="movie-title" th:text="${movie.title}">Tên phim</h6>
+                        <div class="movie-meta">
+                            <span><i class="bi bi-clock"></i> <span th:text="${movie.duration}">120</span>p</span>
+                            <span class="movie-rating" th:if="${movie.rating > 0}">
+                                <i class="bi bi-star-fill"></i>
+                                <span th:text="${#numbers.formatDecimal(movie.rating, 1, 1)}">8.5</span>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div th:if="${#lists.isEmpty(movies)}" class="col-12 text-center py-5">
+                <i class="bi bi-film" style="font-size: 3rem; opacity: 0.3;"></i>
+                <p class="text-secondary mt-2">Không tìm thấy phim nào phù hợp</p>
+                <a th:href="@{/movies(status=${currentStatus.name()})}" class="btn btn-outline-light btn-sm mt-2">
+                    <i class="bi bi-arrow-counterclockwise"></i> Xóa bộ lọc
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        .filter-bar {
+            background: rgba(26, 26, 46, 0.6);
+            border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 15px;
+            backdrop-filter: blur(10px);
+        }
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .filter-label {
+            font-size: 0.75rem;
+            color: #8892B0;
+            font-weight: 500;
+        }
+        .filter-select {
+            background: rgba(10,10,10,0.8) !important;
+            border: 1px solid rgba(255,255,255,0.1) !important;
+            color: #fff !important;
+            border-radius: 8px !important;
+            min-width: 150px;
+            font-size: 0.85rem;
+            transition: all 0.3s ease;
+        }
+        .filter-select:focus {
+            border-color: #E50914 !important;
+            box-shadow: 0 0 0 2px rgba(229,9,20,0.2) !important;
+        }
+        .filter-select option {
+            background: #141414;
+            color: #fff;
+        }
+    </style>
+</section>
+</body>
+</html>

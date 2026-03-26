@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<!-- Trang kết quả tìm kiếm phim -->
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/main-layout}">
+<head>
+    <title>Tìm kiếm phim</title>
+    <style>
+        /* Search header */
+        .search-header {
+            padding: 30px 0 20px;
+        }
+        .search-keyword {
+            color: #e74c3c;
+            font-weight: 700;
+        }
+        /* Grid kết quả */
+        .search-result-card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        .search-result-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            border-color: rgba(231, 76, 60, 0.3);
+        }
+        /* Poster ảnh */
+        .result-poster {
+            aspect-ratio: 2/3;
+            background: linear-gradient(135deg, #1a1a2e, #2d2d44);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #555;
+            font-size: 2.5rem;
+        }
+        .result-poster img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        /* Nội dung */
+        .result-info {
+            padding: 15px;
+        }
+        .result-title {
+            font-weight: 700;
+            font-size: 1rem;
+            margin-bottom: 5px;
+            /* Giới hạn 2 dòng */
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        .result-meta {
+            font-size: 0.85rem;
+            color: #999;
+        }
+        /* Empty state */
+        .search-empty {
+            padding: 80px 0;
+            text-align: center;
+        }
+        .search-empty i {
+            font-size: 5rem;
+            color: #333;
+            margin-bottom: 20px;
+        }
+        /* Highlight text */
+        .search-suggestion {
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+    </style>
+</head>
+<body>
+<section layout:fragment="content">
+<div class="container">
+
+    <!-- ===== HEADER TÌM KIẾM ===== -->
+    <div class="search-header">
+        <h2 data-aos="fade-down">
+            <i class="bi bi-search"></i> Kết quả tìm kiếm
+        </h2>
+        <p th:if="${query != null && !query.isEmpty()}" data-aos="fade-up">
+            Tìm thấy <strong class="text-warning" th:text="${resultCount}">0</strong> kết quả
+            cho từ khóa "<span class="search-keyword" th:text="${query}">avengers</span>"
+        </p>
+
+        <!-- Ô tìm kiếm lớn -->
+        <form th:action="@{/movies/search}" method="get" class="mt-3" data-aos="fade-up">
+            <div class="input-group" style="max-width: 600px;">
+                <input type="search" name="q" class="form-control form-control-lg bg-dark text-light border-secondary"
+                       placeholder="Nhập tên phim, đạo diễn, diễn viên..."
+                       th:value="${query}"
+                       style="border-radius: 25px 0 0 25px; padding-left: 20px;">
+                <button class="btn btn-accent btn-lg px-4" type="submit"
+                        style="border-radius: 0 25px 25px 0;">
+                    <i class="bi bi-search"></i> Tìm
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- ===== KẾT QUẢ TÌM KIẾM ===== -->
+    <div th:if="${!movies.isEmpty()}" class="row g-4 mb-5">
+        <div th:each="movie : ${movies}" class="col-6 col-md-4 col-lg-3" data-aos="fade-up">
+            <a th:href="@{/movies/{id}(id=${movie.id})}" class="text-decoration-none text-light">
+                <div class="search-result-card">
+                    <!-- Poster -->
+                    <div class="result-poster">
+                        <div th:if="${movie.poster == null}">
+                            <i class="bi bi-film"></i>
+                        </div>
+                        <img th:if="${movie.poster != null}" th:src="@{'/uploads/' + ${movie.poster}}" th:alt="${movie.title}">
+                    </div>
+                    <!-- Thông tin -->
+                    <div class="result-info">
+                        <div class="result-title" th:text="${movie.title}">Tên phim</div>
+                        <div class="result-meta">
+                            <!-- Điểm đánh giá -->
+                            <span th:if="${movie.rating > 0}">
+                                <i class="bi bi-star-fill text-warning"></i>
+                                <span th:text="${#numbers.formatDecimal(movie.rating, 1, 1)}">8.0</span>
+                            </span>
+                            <!-- Thời lượng -->
+                            <span th:if="${movie.duration > 0}">
+                                <i class="bi bi-clock ms-2"></i>
+                                <span th:text="${movie.duration} + 'p'">120p</span>
+                            </span>
+                        </div>
+                        <!-- Trạng thái + thể loại -->
+                        <div class="mt-2">
+                            <span class="badge"
+                                  th:classappend="${movie.status.name() == 'NOW_SHOWING' ? 'bg-success' : 'bg-warning text-dark'}"
+                                  th:text="${movie.status.name() == 'NOW_SHOWING' ? 'Đang chiếu' : 'Sắp chiếu'}">
+                            </span>
+                            <span th:each="genre : ${movie.genres}" th:if="${genreStat.index < 2}"
+                                  class="badge bg-dark border ms-1" th:text="${genre.name}">Hành động</span>
+                        </div>
+                    </div>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <!-- ===== KHÔNG TÌM THẤY ===== -->
+    <div th:if="${movies.isEmpty() && query != null && !query.isEmpty()}" class="search-empty" data-aos="fade-up">
+        <i class="bi bi-emoji-frown d-block"></i>
+        <h4>Không tìm thấy phim nào</h4>
+        <p class="text-secondary">Thử tìm với từ khóa khác hoặc ngắn hơn</p>
+
+        <!-- Gợi ý -->
+        <div class="search-suggestion" style="max-width: 500px; margin: 0 auto;">
+            <h6><i class="bi bi-lightbulb text-warning"></i> Gợi ý tìm kiếm</h6>
+            <ul class="text-secondary text-start">
+                <li>Kiểm tra lại chính tả</li>
+                <li>Thử tìm bằng tên tiếng Anh</li>
+                <li>Tìm theo tên đạo diễn hoặc diễn viên</li>
+                <li>Dùng từ khóa ngắn hơn (VD: "avenger" thay vì "avengers endgame")</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- ===== CHƯA NHẬP TỪ KHÓA ===== -->
+    <div th:if="${query == null || query.isEmpty()}" class="search-empty" data-aos="fade-up">
+        <i class="bi bi-search d-block"></i>
+        <h4>Tìm kiếm phim</h4>
+        <p class="text-secondary">Nhập tên phim, đạo diễn hoặc diễn viên để tìm kiếm</p>
+    </div>
+
+</div>
+</section>
+</body>
+</html>

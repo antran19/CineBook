@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<!-- Trang trung gian chuyển hướng VNPay - Hiển thị loading chuyên nghiệp trước khi redirect -->
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Đang chuyển đến VNPay...</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Be Vietnam Pro', sans-serif;
+            background: #0A0A0A;
+            color: #fff;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        /* Background animated gradient */
+        .bg-animation {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: linear-gradient(135deg, #0A0A0A 0%, #1A1A2E 50%, #0A0A0A 100%);
+            z-index: 0;
+        }
+
+        .bg-animation::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(0,91,170,0.08) 0%, transparent 50%);
+            animation: rotate 20s linear infinite;
+        }
+
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .redirect-container {
+            position: relative;
+            z-index: 1;
+            text-align: center;
+            max-width: 500px;
+            width: 100%;
+            padding: 20px;
+        }
+
+        /* VNPay Logo Animation */
+        .vnpay-logo-wrapper {
+            margin-bottom: 30px;
+            animation: fadeInDown 0.6s ease;
+        }
+
+        .vnpay-logo {
+            width: 100px;
+            height: 100px;
+            background: linear-gradient(135deg, #005baa, #00aeef);
+            border-radius: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 16px;
+            box-shadow: 0 8px 32px rgba(0,91,170,0.4);
+            animation: pulse-glow 2s ease-in-out infinite;
+        }
+
+        .vnpay-logo span {
+            color: white;
+            font-weight: 800;
+            font-size: 22px;
+            line-height: 1.1;
+            text-align: center;
+        }
+
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 8px 32px rgba(0,91,170,0.4); transform: scale(1); }
+            50% { box-shadow: 0 12px 48px rgba(0,174,239,0.6); transform: scale(1.05); }
+        }
+
+        @keyframes fadeInDown {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .redirect-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 8px;
+            animation: fadeIn 0.8s ease 0.2s both;
+        }
+
+        .redirect-subtitle {
+            color: #8892B0;
+            font-size: 0.95rem;
+            margin-bottom: 30px;
+            animation: fadeIn 0.8s ease 0.4s both;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        /* Order Summary Card */
+        .order-summary {
+            background: rgba(26, 26, 46, 0.8);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 30px;
+            text-align: left;
+            animation: slideUp 0.6s ease 0.3s both;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .order-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            font-size: 0.9rem;
+        }
+
+        .order-row .label {
+            color: #8892B0;
+        }
+
+        .order-row .value {
+            font-weight: 600;
+        }
+
+        .order-divider {
+            border: none;
+            border-top: 1px solid rgba(255,255,255,0.08);
+            margin: 8px 0;
+        }
+
+        .order-total {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0 4px;
+            font-size: 1.15rem;
+            font-weight: 700;
+        }
+
+        .order-total .amount {
+            color: #00aeef;
+        }
+
+        /* Loading Spinner */
+        .loading-section {
+            animation: fadeIn 1s ease 0.6s both;
+        }
+
+        .spinner-vnpay {
+            width: 48px;
+            height: 48px;
+            border: 3px solid rgba(0,174,239,0.15);
+            border-top: 3px solid #00aeef;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 16px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            color: #8892B0;
+            font-size: 0.9rem;
+        }
+
+        .loading-dots::after {
+            content: '';
+            animation: dots 1.5s steps(4, end) infinite;
+        }
+
+        @keyframes dots {
+            0% { content: ''; }
+            25% { content: '.'; }
+            50% { content: '..'; }
+            75% { content: '...'; }
+        }
+
+        /* Security badge */
+        .security-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(0,200,83,0.1);
+            border: 1px solid rgba(0,200,83,0.2);
+            border-radius: 20px;
+            padding: 6px 14px;
+            font-size: 0.8rem;
+            color: #69F0AE;
+            margin-top: 20px;
+            animation: fadeIn 1s ease 0.8s both;
+        }
+
+        /* Progress Bar */
+        .progress-bar-vnpay {
+            width: 100%;
+            height: 4px;
+            background: rgba(255,255,255,0.08);
+            border-radius: 2px;
+            margin-bottom: 20px;
+            overflow: hidden;
+            animation: fadeIn 0.5s ease 0.5s both;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #005baa, #00aeef);
+            border-radius: 2px;
+            animation: progressFill 3s ease-in-out forwards;
+        }
+
+        @keyframes progressFill {
+            0% { width: 0%; }
+            50% { width: 60%; }
+            80% { width: 85%; }
+            100% { width: 100%; }
+        }
+
+        /* Countdown */
+        .countdown {
+            color: #5A5A7A;
+            font-size: 0.8rem;
+            margin-top: 12px;
+            animation: fadeIn 1s ease 1s both;
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-animation"></div>
+
+    <div class="redirect-container">
+        <!-- VNPay Logo -->
+        <div class="vnpay-logo-wrapper">
+            <div class="vnpay-logo">
+                <span>VN<br>PAY</span>
+            </div>
+        </div>
+
+        <h2 class="redirect-title">Đang chuyển đến VNPay</h2>
+        <p class="redirect-subtitle">Vui lòng không tắt trình duyệt trong quá trình thanh toán</p>
+
+        <!-- Progress Bar -->
+        <div class="progress-bar-vnpay">
+            <div class="progress-fill"></div>
+        </div>
+
+        <!-- Order Summary -->
+        <div class="order-summary">
+            <div class="order-row">
+                <span class="label"><i class="bi bi-film"></i> Phim</span>
+                <span class="value" th:text="${booking.showtime.movie.title}">Tên phim</span>
+            </div>
+            <div class="order-row">
+                <span class="label"><i class="bi bi-calendar3"></i> Suất chiếu</span>
+                <span class="value" th:text="${#temporals.format(booking.showtime.startTime, 'HH:mm - dd/MM/yyyy')}">19:00 - 25/03</span>
+            </div>
+            <div class="order-row">
+                <span class="label"><i class="bi bi-building"></i> Rạp</span>
+                <span class="value" th:text="${booking.showtime.screen.cinema.name}">CGV</span>
+            </div>
+            <div class="order-row">
+                <span class="label"><i class="bi bi-ticket-perforated"></i> Mã đơn</span>
+                <span class="value" style="color: #FFD700;" th:text="${booking.bookingCode}">CB123...</span>
+            </div>
+            <hr class="order-divider">
+            <div class="order-total">
+                <span>Thanh toán</span>
+                <span class="amount" th:text="${#numbers.formatDecimal(booking.finalAmount, 0, 'COMMA', 0, 'POINT')} + '₫'">298,300₫</span>
+            </div>
+        </div>
+
+        <!-- Loading -->
+        <div class="loading-section">
+            <div class="spinner-vnpay"></div>
+            <p class="loading-text">Đang kết nối đến cổng thanh toán VNPay<span class="loading-dots"></span></p>
+        </div>
+
+        <!-- Security Badge -->
+        <div class="security-badge">
+            <i class="bi bi-shield-lock-fill"></i>
+            Giao dịch được bảo mật bởi VNPay SSL 256-bit
+        </div>
+
+        <!-- Countdown -->
+        <p class="countdown">Tự động chuyển hướng sau <span id="countdown">3</span> giây...</p>
+    </div>
+
+    <script th:inline="javascript">
+        /*<![CDATA[*/
+        // URL thanh toán VNPay (truyền từ Controller)
+        const vnpayUrl = /*[[${vnpayUrl}]]*/ '';
+        
+        // Đếm ngược 3 giây rồi redirect sang VNPay
+        let seconds = 3;
+        const countdownEl = document.getElementById('countdown');
+        
+        const timer = setInterval(() => {
+            seconds--;
+            countdownEl.textContent = seconds;
+            if (seconds <= 0) {
+                clearInterval(timer);
+                // Redirect sang trang thanh toán VNPay thật
+                window.location.href = vnpayUrl;
+            }
+        }, 1000);
+        /*]]>*/
+    </script>
+</body>
+</html>

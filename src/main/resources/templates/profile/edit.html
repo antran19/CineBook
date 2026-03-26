@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<!-- Trang chỉnh sửa thông tin cá nhân + Đổi mật khẩu -->
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/main-layout}">
+<head><title>Chỉnh sửa thông tin</title></head>
+<body>
+<section layout:fragment="content">
+<div class="container py-4">
+    <div class="row justify-content-center g-4">
+
+        <!-- Thông báo -->
+        <div class="col-lg-8" th:if="${success}">
+            <div class="alert alert-success alert-dismissible fade show">
+                <i class="bi bi-check-circle"></i> <span th:text="${success}"></span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        </div>
+        <div class="col-lg-8" th:if="${error}">
+            <div class="alert alert-danger alert-dismissible fade show">
+                <i class="bi bi-exclamation-circle"></i> <span th:text="${error}"></span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        </div>
+
+        <!-- ===== FORM CHỈNH SỬA THÔNG TIN ===== -->
+        <div class="col-lg-8">
+            <div class="card bg-dark border-secondary" style="border-radius: 16px;">
+                <div class="card-header bg-transparent border-secondary">
+                    <h5 class="mb-0"><i class="bi bi-pencil-square"></i> Chỉnh sửa thông tin cá nhân</h5>
+                </div>
+                <div class="card-body">
+                    <form th:action="@{/profile/edit}" method="post">
+                        <div class="row g-3">
+                            <!-- Họ tên -->
+                            <div class="col-md-6">
+                                <label class="form-label">Họ tên <span class="text-danger">*</span></label>
+                                <input type="text" name="fullName" class="form-control bg-dark text-light border-secondary"
+                                       th:value="${user.fullName}" required placeholder="Nhập họ tên">
+                            </div>
+                            <!-- Email -->
+                            <div class="col-md-6">
+                                <label class="form-label">Email</label>
+                                <input type="email" name="email" class="form-control bg-dark text-light border-secondary"
+                                       th:value="${user.email}" placeholder="Nhập email">
+                            </div>
+                            <!-- Số điện thoại -->
+                            <div class="col-md-6">
+                                <label class="form-label">Số điện thoại</label>
+                                <input type="tel" name="phone" class="form-control bg-dark text-light border-secondary"
+                                       th:value="${user.phone}" placeholder="VD: 0912345678">
+                            </div>
+                            <!-- Ngày sinh -->
+                            <div class="col-md-6">
+                                <label class="form-label">Ngày sinh</label>
+                                <input type="date" name="dateOfBirth" class="form-control bg-dark text-light border-secondary"
+                                       th:value="${user.dateOfBirth}">
+                            </div>
+                        </div>
+                        <div class="mt-4 d-flex gap-2">
+                            <button type="submit" class="btn btn-accent">
+                                <i class="bi bi-check-circle"></i> Lưu thay đổi
+                            </button>
+                            <a th:href="@{/profile}" class="btn btn-outline-secondary">
+                                <i class="bi bi-arrow-left"></i> Quay lại
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== FORM ĐỔI MẬT KHẨU ===== -->
+        <div class="col-lg-8">
+            <div class="card bg-dark border-secondary" style="border-radius: 16px;">
+                <div class="card-header bg-transparent border-secondary">
+                    <h5 class="mb-0"><i class="bi bi-shield-lock"></i> Đổi mật khẩu</h5>
+                </div>
+                <div class="card-body">
+                    <form th:action="@{/profile/change-password}" method="post" id="changePasswordForm">
+                        <div class="row g-3">
+                            <!-- Mật khẩu hiện tại -->
+                            <div class="col-12">
+                                <label class="form-label">Mật khẩu hiện tại <span class="text-danger">*</span></label>
+                                <input type="password" name="currentPassword"
+                                       class="form-control bg-dark text-light border-secondary"
+                                       required placeholder="Nhập mật khẩu hiện tại">
+                            </div>
+                            <!-- Mật khẩu mới -->
+                            <div class="col-md-6">
+                                <label class="form-label">Mật khẩu mới <span class="text-danger">*</span></label>
+                                <input type="password" name="newPassword" id="newPw"
+                                       class="form-control bg-dark text-light border-secondary"
+                                       required minlength="6" placeholder="Tối thiểu 6 ký tự">
+                            </div>
+                            <!-- Xác nhận -->
+                            <div class="col-md-6">
+                                <label class="form-label">Xác nhận mật khẩu mới <span class="text-danger">*</span></label>
+                                <input type="password" name="confirmPassword" id="confirmPw"
+                                       class="form-control bg-dark text-light border-secondary"
+                                       required minlength="6" placeholder="Nhập lại mật khẩu mới">
+                                <small id="pwMatch" class="text-danger d-none">Mật khẩu không khớp!</small>
+                            </div>
+                        </div>
+                        <div class="mt-4">
+                            <button type="submit" class="btn btn-warning" id="changePwBtn">
+                                <i class="bi bi-key"></i> Đổi mật khẩu
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== THÔNG TIN TÀI KHOẢN (chỉ đọc) ===== -->
+        <div class="col-lg-8">
+            <div class="card bg-dark border-secondary" style="border-radius: 16px;">
+                <div class="card-header bg-transparent border-secondary">
+                    <h5 class="mb-0"><i class="bi bi-info-circle"></i> Thông tin tài khoản</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="text-secondary small">Tên đăng nhập</label>
+                            <p class="fw-bold text-light" th:text="${user.username}">username</p>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="text-secondary small">Vai trò</label>
+                            <p class="fw-bold">
+                                <span class="badge bg-primary" th:text="${user.role.name()}">USER</span>
+                            </p>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="text-secondary small">Hạng thành viên</label>
+                            <p class="fw-bold text-warning" th:text="${user.membershipTier.getDisplayName()}">Đồng</p>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="text-secondary small">Ngày tạo tài khoản</label>
+                            <p class="fw-bold text-light"
+                               th:text="${user.createdAt != null ? #temporals.format(user.createdAt, 'dd/MM/yyyy HH:mm') : 'N/A'}">01/01/2026</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- JavaScript validate password -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const pw = document.getElementById('newPw');
+    const cf = document.getElementById('confirmPw');
+    const err = document.getElementById('pwMatch');
+    const btn = document.getElementById('changePwBtn');
+    function check() {
+        if (cf.value && pw.value !== cf.value) {
+            err.classList.remove('d-none');
+            btn.disabled = true;
+        } else {
+            err.classList.add('d-none');
+            btn.disabled = false;
+        }
+    }
+    if (pw && cf) { pw.addEventListener('input', check); cf.addEventListener('input', check); }
+});
+</script>
+</section>
+</body>
+</html>

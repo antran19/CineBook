@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/main-layout}">
+<head><title>Check-in vé - Staff</title></head>
+<body>
+<section layout:fragment="content">
+    <div class="container" style="padding-top: 100px; min-height: 80vh; max-width: 700px;">
+        
+        <div class="text-center mb-4">
+            <h2><i class="bi bi-qr-code-scan text-accent"></i> Check-in Vé</h2>
+            <p class="text-secondary">Quét QR hoặc nhập mã vé để check-in</p>
+        </div>
+
+        <!-- Input mã vé -->
+        <div class="checkin-card">
+            <div class="input-group mb-3">
+                <span class="input-group-text"><i class="bi bi-upc-scan"></i></span>
+                <input type="text" id="codeInput" class="form-control form-control-lg" 
+                       placeholder="Nhập mã vé (VD: CB1774294363474)" autofocus>
+                <button class="btn btn-accent btn-lg" onclick="checkIn()">
+                    <i class="bi bi-check-circle"></i> Check-in
+                </button>
+            </div>
+
+            <!-- Camera QR Scanner -->
+            <div class="text-center mb-3">
+                <button class="btn btn-outline-light btn-sm" onclick="toggleCamera()">
+                    <i class="bi bi-camera-video"></i> Quét QR bằng Camera
+                </button>
+            </div>
+            <div id="cameraContainer" style="display:none;" class="mb-3">
+                <video id="qrVideo" style="width:100%; border-radius:12px; border:2px solid rgba(229,9,20,0.3);"></video>
+            </div>
+        </div>
+
+        <!-- Result -->
+        <div id="result" class="mt-4" style="display:none;">
+        </div>
+
+        <!-- Lịch sử check-in gần đây -->
+        <div id="history" class="mt-4">
+            <h5><i class="bi bi-clock-history"></i> Lịch sử check-in</h5>
+            <div id="historyList" class="list-group">
+                <p class="text-secondary small">Chưa có check-in nào</p>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        .checkin-card {
+            background: rgba(26,26,46,0.6);
+            border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 16px;
+            padding: 30px;
+            backdrop-filter: blur(10px);
+        }
+        .result-success {
+            background: linear-gradient(135deg, rgba(0,200,83,0.1), rgba(0,200,83,0.02));
+            border: 1px solid rgba(0,200,83,0.3);
+            border-radius: 12px;
+            padding: 25px;
+        }
+        .result-error {
+            background: linear-gradient(135deg, rgba(229,9,20,0.1), rgba(229,9,20,0.02));
+            border: 1px solid rgba(229,9,20,0.3);
+            border-radius: 12px;
+            padding: 25px;
+        }
+        .history-item {
+            background: rgba(26,26,46,0.4);
+            border: 1px solid rgba(255,255,255,0.05);
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 8px;
+        }
+        #codeInput {
+            background: rgba(10,10,10,0.8) !important;
+            border-color: rgba(255,255,255,0.1) !important;
+            color: #fff !important;
+        }
+    </style>
+
+    <script>
+        const csrfToken = document.querySelector('meta[name="_csrf"]')?.content;
+        const csrfHeader = document.querySelector('meta[name="_csrf_header"]')?.content;
+        let checkInCount = 0;
+
+        document.getElementById('codeInput').addEventListener('keypress', e => {
+            if (e.key === 'Enter') checkIn();
+        });
+
+        async function checkIn() {
+            const code = document.getElementById('codeInput').value.trim();
+            if (!code) return;
+
+            try {
+                const headers = { 'Content-Type': 'application/json' };
+                if (csrfToken && csrfHeader) headers[csrfHeader] = csrfToken;
+
+                const res = await fetch('/staff/api/check-in', {
+                    method: 'POST',
+                    headers,
+                    body: JSON.stringify({ code })
+                });
+                const data = await res.json();
+                showResult(data);
+                document.getElementById('codeInput').value = '';
+                document.getElementById('codeInput').focus();
+            } catch (err) {
+                showResult({ success: false, message: 'Lỗi kết nối server!' });
+            }
+        }
+
+        function showResult(data) {
+            const resultDiv = document.getElementById('result');
+            resultDiv.style.display = 'block';
+
+            if (data.success) {
+                resultDiv.innerHTML = '<div class="result-success text-center">' +
+                    '<div style="font-size:48px;">\u2705</div>' +
+                    '<h3 class="text-success mt-2">Check-in Thành Công!</h3>' +
+                    '<div class="mt-3 text-white">' +
+                        '<p><strong>\ud83c\udfac ' + data.movieTitle + '</strong></p>' +
+                        '<p>\ud83c\udfe2 ' + data.cinema + ' \u2014 ' + data.screen + '</p>' +
+                        '<p>\ud83d\udd50 ' + data.showTime + '</p>' +
+                        '<p>\ud83d\udcba Ghế: <span class="text-accent fw-bold">' + data.seats + '</span></p>' +
+                        '<p class="text-secondary small">Mã vé: ' + data.bookingCode + '</p>' +
+                    '</div></div>';
+                addHistory(data, true);
+            } else {
+                resultDiv.innerHTML = '<div class="result-error text-center">' +
+                    '<div style="font-size:48px;">\u274c</div>' +
+                    '<h4 class="text-danger mt-2">' + data.message + '</h4></div>';
+                addHistory({bookingCode: document.getElementById('codeInput').value || 'N/A', message: data.message}, false);
+            }
+        }
+
+        function addHistory(data, success) {
+            checkInCount++;
+            const historyList = document.getElementById('historyList');
+            if (checkInCount === 1) historyList.innerHTML = '';
+            
+            const time = new Date().toLocaleTimeString('vi');
+            const item = document.createElement('div');
+            item.className = 'history-item d-flex justify-content-between align-items-center';
+            item.innerHTML = '<div>' +
+                '<span class="badge ' + (success ? 'bg-success' : 'bg-danger') + ' me-2">' + (success ? '\u2705' : '\u274c') + '</span>' +
+                '<strong>' + (data.bookingCode || '') + '</strong>' +
+                (success ? (' \u2014 ' + data.movieTitle) : (' \u2014 ' + data.message)) +
+            '</div>' +
+            '<small class="text-secondary">' + time + '</small>';
+            historyList.prepend(item);
+        }
+
+        // Camera QR (basic — dùng thư viện bên ngoài nếu cần)
+        let cameraOn = false;
+        function toggleCamera() {
+            const container = document.getElementById('cameraContainer');
+            cameraOn = !cameraOn;
+            container.style.display = cameraOn ? 'block' : 'none';
+            if (cameraOn) {
+                navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
+                    .then(stream => document.getElementById('qrVideo').srcObject = stream)
+                    .catch(() => alert('Không thể mở camera!'));
+            } else {
+                const video = document.getElementById('qrVideo');
+                if (video.srcObject) video.srcObject.getTracks().forEach(t => t.stop());
+            }
+        }
+    </script>
+</section>
+</body>
+</html>

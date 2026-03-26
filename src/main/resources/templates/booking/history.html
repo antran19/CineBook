@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<!-- Trang lịch sử đặt vé + Hủy vé -->
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/main-layout}">
+<head><title>Vé của tôi</title></head>
+<body>
+<section layout:fragment="content">
+    <div class="container py-4">
+        
+        <h2 data-aos="fade-up"><i class="bi bi-ticket-perforated text-accent"></i> Vé Của Tôi</h2>
+
+        <!-- Thông báo -->
+        <div th:if="${success}" class="alert alert-success alert-dismissible fade show mt-3" data-aos="fade-up">
+            <i class="bi bi-check-circle"></i> <span th:text="${success}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        <div th:if="${error}" class="alert alert-danger alert-dismissible fade show mt-3" data-aos="fade-up">
+            <i class="bi bi-exclamation-circle"></i> <span th:text="${error}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+
+        <div th:if="${#lists.isEmpty(bookings)}" class="text-center py-5">
+            <i class="bi bi-ticket" style="font-size: 3rem; opacity: 0.3;"></i>
+            <p class="text-secondary mt-2">Bạn chưa đặt vé nào</p>
+            <a th:href="@{/movies}" class="btn btn-accent mt-2">Mua vé ngay</a>
+        </div>
+
+        <div class="row g-4 mt-2">
+            <div class="col-md-6" th:each="booking : ${bookings}" data-aos="fade-up">
+                <div class="history-card">
+                    <div class="history-header">
+                        <h5 th:text="${booking.showtime.movie.title}">Tên phim</h5>
+                        <span class="badge" 
+                              th:classappend="${booking.status.name() == 'CONFIRMED' ? 'bg-success' : 
+                                              (booking.status.name() == 'CANCELLED' ? 'bg-danger' : 
+                                              (booking.status.name() == 'USED' ? 'bg-info' : 'bg-warning'))}"
+                              th:text="${booking.status.name() == 'CONFIRMED' ? 'Đã xác nhận' : 
+                                        (booking.status.name() == 'CANCELLED' ? 'Đã hủy' : 
+                                        (booking.status.name() == 'USED' ? 'Đã sử dụng' : 'Chờ thanh toán'))}">
+                        </span>
+                    </div>
+                    <div class="history-body">
+                        <p><i class="bi bi-upc"></i> Mã: <strong th:text="${booking.bookingCode}">CB001</strong></p>
+                        <p><i class="bi bi-calendar3"></i> <span th:text="${#temporals.format(booking.showtime.startTime, 'HH:mm - dd/MM/yyyy')}">19:00 - 22/03</span></p>
+                        <p><i class="bi bi-geo-alt"></i> <span th:text="${booking.showtime.screen.cinema.name + ' - ' + booking.showtime.screen.name}">Rạp - Phòng</span></p>
+                        <p><i class="bi bi-ticket"></i> Ghế: 
+                            <span th:each="bs, stat : ${booking.bookingSeats}">
+                                <strong th:text="${bs.seat.displayName}">A5</strong><span th:if="${!stat.last}">, </span>
+                            </span>
+                        </p>
+                        <p class="text-accent fw-bold" style="font-size: 1.1rem;">
+                            <i class="bi bi-cash"></i> 
+                            <span th:text="${#numbers.formatDecimal(booking.finalAmount, 0, 'COMMA', 0, 'POINT')} + '₫'">150.000₫</span>
+                        </p>
+
+                        <!-- 🔴 NÚT HỦY VÉ: Chỉ hiển thị nếu CONFIRMED -->
+                        <div th:if="${booking.status.name() == 'CONFIRMED'}" class="mt-3">
+                            <form th:action="@{'/bookings/cancel/' + ${booking.bookingCode}}" method="post"
+                                  onsubmit="return confirmCancel(this);">
+                                <button type="submit" class="btn btn-outline-danger btn-sm">
+                                    <i class="bi bi-x-circle"></i> Hủy vé
+                                </button>
+                                <small class="text-secondary ms-2">
+                                    <i class="bi bi-info-circle"></i> Hủy trước 2 giờ so với giờ chiếu
+                                </small>
+                            </form>
+                        </div>
+
+                        <!-- Hiển thị trạng thái hoàn tiền nếu đã hủy -->
+                        <div th:if="${booking.status.name() == 'CANCELLED' && booking.paymentStatus.name() == 'REFUNDED'}" class="mt-2">
+                            <span class="badge bg-secondary"><i class="bi bi-arrow-return-left"></i> Đã hoàn điểm</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript xác nhận hủy vé -->
+    <script>
+    function confirmCancel(form) {
+        if (typeof Swal !== 'undefined') {
+            Swal.fire({
+                title: 'Xác nhận hủy vé?',
+                text: 'Bạn có chắc muốn hủy vé này? Điểm thành viên sẽ được hoàn lại.',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#E50914',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'Đồng ý hủy',
+                cancelButtonText: 'Không, giữ lại',
+                background: '#1A1A2E',
+                color: '#fff'
+            }).then((result) => {
+                if (result.isConfirmed) form.submit();
+            });
+            return false;
+        }
+        return confirm('Bạn có chắc muốn hủy vé này?');
+    }
+    </script>
+</section>
+</body>
+</html>

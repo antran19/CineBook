@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<!-- Trang Chat hỗ trợ khách hàng dành cho Staff/Manager/Admin -->
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/main-layout}">
+<head><title>Chat Hỗ Trợ - CineBook</title></head>
+<body>
+<section layout:fragment="content">
+    <div style="padding-top:80px; height:100vh; display:flex; flex-direction:column;">
+        <!-- Header -->
+        <div class="sc-header">
+            <div class="sc-header-left">
+                <div class="sc-logo-icon"><i class="bi bi-headset"></i></div>
+                <div>
+                    <h5 class="mb-0 fw-bold">Trung tâm hỗ trợ</h5>
+                    <small class="text-secondary">Quản lý tin nhắn khách hàng</small>
+                </div>
+            </div>
+            <div class="sc-header-right">
+                <div class="sc-stat">
+                    <div class="sc-stat-num" th:text="${#lists.size(roomIds)}">0</div>
+                    <div class="sc-stat-label">Phòng chat</div>
+                </div>
+                <div class="sc-stat">
+                    <div class="sc-stat-num sc-online" id="onlineCount">●</div>
+                    <div class="sc-stat-label">Trực tuyến</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="sc-main">
+            <!-- Sidebar - Danh sách phòng chat -->
+            <div class="sc-sidebar">
+                <div class="sc-search">
+                    <i class="bi bi-search"></i>
+                    <input type="text" id="searchRoom" placeholder="Tìm phòng chat..." oninput="filterRooms(this.value)">
+                </div>
+                <div class="sc-rooms" id="roomList">
+                    <div th:if="${#lists.isEmpty(roomIds)}" class="sc-empty">
+                        <i class="bi bi-chat-square-text" style="font-size:2.5rem;opacity:0.3;"></i>
+                        <p>Chưa có cuộc hội thoại nào</p>
+                    </div>
+                    <div th:each="room,iter : ${roomIds}" class="sc-room" th:data-roomid="${room}" onclick="joinRoom(this)">
+                        <div class="sc-room-avatar" th:style="'background:' + ${iter.index % 3 == 0 ? 'linear-gradient(135deg,#E50914,#ff6b6b)' : (iter.index % 3 == 1 ? 'linear-gradient(135deg,#3B82F6,#60a5fa)' : 'linear-gradient(135deg,#10B981,#34d399)')}">
+                            <i class="bi bi-person-fill"></i>
+                        </div>
+                        <div class="sc-room-info">
+                            <div class="sc-room-name">
+                                Khách hàng <span th:text="${room.replace('chat_','')}">1</span>
+                            </div>
+                            <div class="sc-room-preview">Click để xem tin nhắn</div>
+                        </div>
+                        <div class="sc-room-meta">
+                            <div class="sc-room-dot"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Chat Area -->
+            <div class="sc-chat">
+                <!-- Placeholder khi chưa chọn phòng -->
+                <div id="noChatSelected" class="sc-placeholder">
+                    <div class="sc-placeholder-icon">
+                        <i class="bi bi-chat-heart"></i>
+                    </div>
+                    <h4>Chào mừng đến Trung tâm Hỗ trợ</h4>
+                    <p class="text-secondary">Chọn một cuộc hội thoại bên trái để bắt đầu trả lời khách hàng</p>
+                    <div class="sc-placeholder-tips">
+                        <div class="sc-tip"><i class="bi bi-lightning-charge"></i> Phản hồi nhanh để tăng trải nghiệm</div>
+                        <div class="sc-tip"><i class="bi bi-emoji-smile"></i> Luôn thân thiện và chuyên nghiệp</div>
+                        <div class="sc-tip"><i class="bi bi-shield-check"></i> Bảo mật thông tin khách hàng</div>
+                    </div>
+                </div>
+
+                <!-- Chat area khi đã chọn phòng -->
+                <div id="chatArea" style="display:none; flex:1; display:none; flex-direction:column; height:100%;">
+                    <!-- Chat header -->
+                    <div class="sc-chat-header">
+                        <div class="sc-chat-header-left">
+                            <div class="sc-chat-avatar" id="chatAvatar">
+                                <i class="bi bi-person-fill"></i>
+                            </div>
+                            <div>
+                                <div class="fw-bold" id="chatRoomTitle">Khách hàng</div>
+                                <div class="sc-chat-status">
+                                    <span class="sc-status-dot" id="wsStatusDot"></span>
+                                    <span id="wsStatusText" class="small">Đang kết nối...</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="sc-chat-header-actions">
+                            <button class="sc-action-btn" title="Thông tin khách hàng">
+                                <i class="bi bi-person-badge"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Messages -->
+                    <div class="sc-messages" id="chatMessages"></div>
+
+                    <!-- Typing indicator -->
+                    <div id="staffTypingIndicator" class="sc-typing" style="display:none;">
+                        <div class="sc-typing-dots">
+                            <span></span><span></span><span></span>
+                        </div>
+                        <span id="staffTypingName">Khách hàng</span> đang nhập...
+                    </div>
+
+                    <!-- Input area -->
+                    <div class="sc-input-area">
+                        <div class="sc-input-wrapper">
+                            <input type="text" id="chatInput" placeholder="Nhập tin nhắn trả lời..." autocomplete="off">
+                            <button id="sendBtn" onclick="sendMessage()" title="Gửi tin nhắn">
+                                <i class="bi bi-send-fill"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        /* ===== HEADER ===== */
+        .sc-header {
+            display:flex; justify-content:space-between; align-items:center;
+            padding:16px 28px;
+            background:linear-gradient(135deg, rgba(20,20,35,0.95), rgba(15,15,30,0.95));
+            border-bottom:1px solid rgba(255,255,255,0.06);
+            backdrop-filter:blur(20px);
+        }
+        .sc-header-left { display:flex; align-items:center; gap:14px; }
+        .sc-logo-icon {
+            width:44px; height:44px; border-radius:12px;
+            background:linear-gradient(135deg,#E50914,#ff4757);
+            display:flex; align-items:center; justify-content:center;
+            font-size:1.3rem; color:#fff;
+            box-shadow:0 4px 15px rgba(229,9,20,0.3);
+        }
+        .sc-header-right { display:flex; gap:24px; }
+        .sc-stat { text-align:center; }
+        .sc-stat-num { font-size:1.3rem; font-weight:700; color:#fff; }
+        .sc-stat-label { font-size:0.7rem; color:#666; text-transform:uppercase; letter-spacing:1px; }
+        .sc-online { color:#10B981; }
+
+        /* ===== MAIN LAYOUT ===== */
+        .sc-main { flex:1; display:flex; overflow:hidden; }
+
+        /* ===== SIDEBAR ===== */
+        .sc-sidebar {
+            width:340px; min-width:340px;
+            background:rgba(16,16,28,0.95);
+            border-right:1px solid rgba(255,255,255,0.04);
+            display:flex; flex-direction:column;
+        }
+        .sc-search {
+            padding:16px; position:relative;
+        }
+        .sc-search i {
+            position:absolute; left:28px; top:50%; transform:translateY(-50%);
+            color:#555; font-size:0.85rem;
+        }
+        .sc-search input {
+            width:100%; background:rgba(255,255,255,0.04);
+            border:1px solid rgba(255,255,255,0.06); border-radius:12px;
+            color:#fff; padding:10px 14px 10px 38px; font-size:0.85rem;
+            transition:all 0.2s;
+        }
+        .sc-search input:focus {
+            outline:none; border-color:rgba(229,9,20,0.4);
+            background:rgba(255,255,255,0.06);
+            box-shadow:0 0 0 3px rgba(229,9,20,0.1);
+        }
+        .sc-rooms { flex:1; overflow-y:auto; padding:0 8px 8px; }
+        .sc-empty { text-align:center; padding:40px 20px; color:#555; }
+
+        /* Room item */
+        .sc-room {
+            display:flex; align-items:center; gap:12px;
+            padding:12px 14px; border-radius:12px;
+            cursor:pointer; transition:all 0.2s; margin-bottom:2px;
+            border:1px solid transparent;
+        }
+        .sc-room:hover { background:rgba(255,255,255,0.03); }
+        .sc-room.active {
+            background:linear-gradient(135deg, rgba(229,9,20,0.12), rgba(229,9,20,0.04));
+            border-color:rgba(229,9,20,0.2);
+        }
+        .sc-room-avatar {
+            width:42px; height:42px; border-radius:50%;
+            display:flex; align-items:center; justify-content:center;
+            font-size:1.1rem; color:#fff; flex-shrink:0;
+        }
+        .sc-room-info { flex:1; min-width:0; }
+        .sc-room-name { font-weight:600; font-size:0.9rem; color:#e0e0e0; }
+        .sc-room-preview {
+            font-size:0.78rem; color:#666;
+            white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+        }
+        .sc-room-meta { display:flex; flex-direction:column; align-items:flex-end; gap:6px; }
+        .sc-room-dot {
+            width:8px; height:8px; border-radius:50%;
+            background:#10B981; opacity:0;
+            transition:opacity 0.3s;
+        }
+        .sc-room.has-new .sc-room-dot { opacity:1; }
+
+        /* ===== CHAT AREA ===== */
+        .sc-chat { flex:1; display:flex; flex-direction:column; background:rgba(12,12,24,0.6); }
+
+        /* Placeholder */
+        .sc-placeholder {
+            flex:1; display:flex; flex-direction:column;
+            align-items:center; justify-content:center; gap:12px;
+            color:#888; text-align:center; padding:40px;
+        }
+        .sc-placeholder-icon {
+            width:90px; height:90px; border-radius:50%;
+            background:linear-gradient(135deg, rgba(229,9,20,0.1), rgba(229,9,20,0.02));
+            border:2px solid rgba(229,9,20,0.15);
+            display:flex; align-items:center; justify-content:center;
+            font-size:2.5rem; color:#E50914; margin-bottom:8px;
+            animation:pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%,100% { transform:scale(1); box-shadow:0 0 0 0 rgba(229,9,20,0.2); }
+            50% { transform:scale(1.05); box-shadow:0 0 0 12px rgba(229,9,20,0); }
+        }
+        .sc-placeholder-tips { display:flex; flex-direction:column; gap:8px; margin-top:20px; }
+        .sc-tip {
+            display:flex; align-items:center; gap:8px;
+            padding:10px 20px; border-radius:10px;
+            background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.04);
+            font-size:0.85rem; color:#8892B0;
+        }
+        .sc-tip i { color:#E50914; }
+
+        /* Chat header */
+        .sc-chat-header {
+            display:flex; justify-content:space-between; align-items:center;
+            padding:14px 24px;
+            background:linear-gradient(135deg, rgba(229,9,20,0.08), rgba(229,9,20,0.02));
+            border-bottom:1px solid rgba(255,255,255,0.04);
+        }
+        .sc-chat-header-left { display:flex; align-items:center; gap:12px; }
+        .sc-chat-avatar {
+            width:40px; height:40px; border-radius:50%;
+            background:linear-gradient(135deg,#E50914,#ff4757);
+            display:flex; align-items:center; justify-content:center;
+            color:#fff; font-size:1rem;
+        }
+        .sc-chat-status { display:flex; align-items:center; gap:6px; }
+        .sc-status-dot {
+            width:8px; height:8px; border-radius:50%;
+            background:#faad14; /* mặc định vàng = đang kết nối */
+        }
+        .sc-status-dot.online { background:#10B981; animation:blink 1.5s infinite; }
+        .sc-status-dot.offline { background:#ef4444; }
+        @keyframes blink { 0%,100%{opacity:1;} 50%{opacity:0.4;} }
+        .sc-action-btn {
+            width:36px; height:36px; border-radius:10px;
+            border:1px solid rgba(255,255,255,0.08);
+            background:rgba(255,255,255,0.03);
+            color:#888; cursor:pointer; transition:all 0.2s;
+            display:flex; align-items:center; justify-content:center;
+        }
+        .sc-action-btn:hover { background:rgba(229,9,20,0.1); color:#E50914; border-color:rgba(229,9,20,0.2); }
+
+        /* Messages */
+        .sc-messages {
+            flex:1; overflow-y:auto; padding:20px 24px;
+            display:flex; flex-direction:column; gap:12px;
+        }
+        .sc-msg { display:flex; gap:10px; max-width:75%; animation:msgIn 0.3s ease-out; }
+        @keyframes msgIn { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+        .sc-msg.user { align-self:flex-start; }
+        .sc-msg.staff { align-self:flex-end; flex-direction:row-reverse; }
+        .sc-msg-avatar {
+            width:32px; height:32px; border-radius:50%;
+            display:flex; align-items:center; justify-content:center;
+            font-size:0.8rem; flex-shrink:0;
+        }
+        .sc-msg.user .sc-msg-avatar { background:rgba(59,130,246,0.15); color:#3B82F6; }
+        .sc-msg.staff .sc-msg-avatar { background:rgba(229,9,20,0.15); color:#E50914; }
+        .sc-msg-bubble {
+            padding:10px 16px; border-radius:16px;
+            font-size:0.88rem; line-height:1.5; position:relative;
+        }
+        .sc-msg.user .sc-msg-bubble {
+            background:rgba(255,255,255,0.05);
+            border:1px solid rgba(255,255,255,0.06);
+            border-bottom-left-radius:4px;
+        }
+        .sc-msg.staff .sc-msg-bubble {
+            background:linear-gradient(135deg, rgba(229,9,20,0.15), rgba(229,9,20,0.08));
+            border:1px solid rgba(229,9,20,0.15);
+            border-bottom-right-radius:4px;
+        }
+        .sc-msg-name { font-size:0.72rem; font-weight:600; margin-bottom:2px; }
+        .sc-msg.user .sc-msg-name { color:#3B82F6; }
+        .sc-msg.staff .sc-msg-name { color:#E50914; }
+        .sc-msg-time { font-size:0.68rem; color:#555; margin-top:4px; text-align:right; }
+
+        /* Typing */
+        .sc-typing {
+            padding:6px 24px 10px; font-size:0.78rem; color:#666;
+            display:flex; align-items:center; gap:8px;
+        }
+        .sc-typing-dots { display:flex; gap:3px; }
+        .sc-typing-dots span {
+            width:6px; height:6px; border-radius:50%;
+            background:#E50914; animation:typeDot 1.4s infinite;
+        }
+        .sc-typing-dots span:nth-child(2) { animation-delay:0.2s; }
+        .sc-typing-dots span:nth-child(3) { animation-delay:0.4s; }
+        @keyframes typeDot { 0%,60%,100%{transform:translateY(0);opacity:0.3;} 30%{transform:translateY(-6px);opacity:1;} }
+
+        /* Input */
+        .sc-input-area {
+            padding:16px 24px;
+            background:rgba(16,16,28,0.8);
+            border-top:1px solid rgba(255,255,255,0.04);
+        }
+        .sc-input-wrapper {
+            display:flex; gap:10px; align-items:center;
+            background:rgba(255,255,255,0.04);
+            border:1px solid rgba(255,255,255,0.06);
+            border-radius:16px; padding:4px 4px 4px 18px;
+            transition:all 0.2s;
+        }
+        .sc-input-wrapper:focus-within {
+            border-color:rgba(229,9,20,0.3);
+            box-shadow:0 0 0 3px rgba(229,9,20,0.08);
+        }
+        .sc-input-wrapper input {
+            flex:1; background:none; border:none; color:#fff;
+            padding:10px 0; font-size:0.9rem; outline:none;
+        }
+        .sc-input-wrapper input::placeholder { color:#555; }
+        .sc-input-wrapper button {
+            width:42px; height:42px; border-radius:12px;
+            border:none; cursor:pointer;
+            background:linear-gradient(135deg,#E50914,#ff4757);
+            color:#fff; font-size:1rem;
+            display:flex; align-items:center; justify-content:center;
+            transition:all 0.2s; flex-shrink:0;
+        }
+        .sc-input-wrapper button:hover {
+            transform:scale(1.05);
+            box-shadow:0 4px 15px rgba(229,9,20,0.4);
+        }
+
+        /* Responsive */
+        @media (max-width:768px) {
+            .sc-sidebar { width:100%; min-width:unset; position:absolute; z-index:10; height:100%; }
+            .sc-header-right { display:none; }
+        }
+
+        /* Scrollbar */
+        .sc-messages::-webkit-scrollbar, .sc-rooms::-webkit-scrollbar { width:4px; }
+        .sc-messages::-webkit-scrollbar-thumb, .sc-rooms::-webkit-scrollbar-thumb {
+            background:rgba(229,9,20,0.2); border-radius:4px;
+        }
+    </style>
+
+    <script>
+        // ===== CHAT STAFF - Logic =====
+        var ws = null;
+        var currentRoom = null;
+        var senderRole = 'STAFF';
+        var senderName = 'Nhan vien CineBook';
+        var staffTypingTimeout = null;
+        var staffTypingHideTimeout = null;
+
+        // Tham gia phòng chat
+        function joinRoom(el) {
+            document.querySelectorAll('.sc-room').forEach(function(r) { r.classList.remove('active'); });
+            el.classList.add('active');
+            currentRoom = el.dataset.roomid;
+
+            // Cập nhật header
+            document.getElementById('noChatSelected').style.display = 'none';
+            var chatArea = document.getElementById('chatArea');
+            chatArea.style.display = 'flex';
+            document.getElementById('chatRoomTitle').textContent = 'Khach hang #' + currentRoom.replace('chat_','');
+
+            // Cập nhật preview
+            var preview = el.querySelector('.sc-room-preview');
+            if (preview) preview.textContent = 'Dang xem...';
+
+            // Xóa tin nhắn cũ
+            document.getElementById('chatMessages').innerHTML = '';
+
+            // Load lịch sử
+            fetch('/api/chat/history/' + currentRoom)
+                .then(function(r) { return r.json(); })
+                .then(function(messages) {
+                    messages.forEach(function(msg) { appendMessage(msg); });
+                    scrollToBottom();
+                });
+
+            // Kết nối WebSocket
+            if (ws) ws.close();
+            ws = new WebSocket('ws://' + location.host + '/ws/chat?roomId=' + currentRoom);
+            ws.onopen = function() {
+                document.getElementById('wsStatusDot').className = 'sc-status-dot online';
+                document.getElementById('wsStatusText').textContent = 'Truc tuyen';
+            };
+            ws.onmessage = function(event) {
+                var msg = JSON.parse(event.data);
+                if (msg.type === 'typing') {
+                    document.getElementById('staffTypingName').textContent = msg.senderName;
+                    document.getElementById('staffTypingIndicator').style.display = 'flex';
+                    if (staffTypingHideTimeout) clearTimeout(staffTypingHideTimeout);
+                    staffTypingHideTimeout = setTimeout(function() {
+                        document.getElementById('staffTypingIndicator').style.display = 'none';
+                    }, 3000);
+                } else {
+                    document.getElementById('staffTypingIndicator').style.display = 'none';
+                    appendMessage(msg);
+                    scrollToBottom();
+                }
+            };
+            ws.onclose = function() {
+                document.getElementById('wsStatusDot').className = 'sc-status-dot offline';
+                document.getElementById('wsStatusText').textContent = 'Ngoai tuyen';
+            };
+        }
+
+        // Hiển thị tin nhắn
+        function appendMessage(msg) {
+            var div = document.createElement('div');
+            var isUser = msg.senderRole === 'USER';
+            div.className = 'sc-msg ' + (isUser ? 'user' : 'staff');
+            div.innerHTML = '<div class="sc-msg-avatar"><i class="bi bi-' + (isUser ? 'person' : 'headset') + '"></i></div>' +
+                '<div class="sc-msg-bubble">' +
+                    '<div class="sc-msg-name">' + (msg.senderName || '') + '</div>' +
+                    '<div>' + (msg.content || '') + '</div>' +
+                    '<div class="sc-msg-time">' + (msg.sentAt || '') + '</div>' +
+                '</div>';
+            document.getElementById('chatMessages').appendChild(div);
+        }
+
+        // Cuộn xuống cuối
+        function scrollToBottom() {
+            var el = document.getElementById('chatMessages');
+            if (el) el.scrollTop = el.scrollHeight;
+        }
+
+        // Gửi tin nhắn
+        function sendMessage() {
+            var input = document.getElementById('chatInput');
+            var content = input.value.trim();
+            if (!content || !ws || ws.readyState !== WebSocket.OPEN) return;
+            ws.send(JSON.stringify({
+                type: 'message', roomId: currentRoom,
+                senderName: senderName, senderRole: senderRole, content: content
+            }));
+            input.value = '';
+            input.focus();
+        }
+
+        // Tìm kiếm phòng
+        function filterRooms(keyword) {
+            var rooms = document.querySelectorAll('.sc-room');
+            keyword = keyword.toLowerCase();
+            rooms.forEach(function(r) {
+                var name = (r.dataset.roomid || '').toLowerCase();
+                r.style.display = name.indexOf(keyword) >= 0 ? '' : 'none';
+            });
+        }
+
+        // Enter gửi + typing indicator
+        document.getElementById('chatInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') { sendMessage(); return; }
+            if (ws && ws.readyState === WebSocket.OPEN && currentRoom) {
+                if (!staffTypingTimeout) {
+                    ws.send(JSON.stringify({
+                        type: 'typing', roomId: currentRoom,
+                        senderName: senderName, senderRole: senderRole
+                    }));
+                }
+                clearTimeout(staffTypingTimeout);
+                staffTypingTimeout = setTimeout(function() { staffTypingTimeout = null; }, 2000);
+            }
+        });
+    </script>
+</section>
+</body>
+</html>

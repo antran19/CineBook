@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<!-- B6: Quản lý User -->
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/admin-layout}">
+<head><title>Quản lý User</title></head>
+<body>
+<span layout:fragment="pageTitle"><i class="bi bi-people-fill"></i> Quản lý User</span>
+
+<section layout:fragment="adminContent">
+    <div class="mb-3 text-secondary" th:text="'Tổng: ' + ${users.size()} + ' tài khoản'"></div>
+
+    <div class="admin-table-card">
+        <table class="table table-dark table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Username</th>
+                    <th>Họ tên</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Hạng</th>
+                    <th>Điểm</th>
+                    <th>Trạng thái</th>
+                    <th>Ngày tạo</th>
+                    <th>Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="user : ${users}" th:classappend="${!user.isActive ? 'opacity-50' : ''}">
+                    <td th:text="${user.id}">1</td>
+                    <td>
+                        <i class="bi bi-person-circle"></i>
+                        <span th:text="${user.username}">admin</span>
+                    </td>
+                    <td th:text="${user.fullName}">Admin</td>
+                    <td><small th:text="${user.email}">admin@test.com</small></td>
+                    <td>
+                        <span class="badge"
+                              th:classappend="${user.role.name() == 'ADMIN' ? 'bg-danger' :
+                                               user.role.name() == 'MANAGER' ? 'bg-warning text-dark' :
+                                               user.role.name() == 'STAFF' ? 'bg-info text-dark' : 'bg-secondary'}"
+                              th:text="${user.role}">USER</span>
+                    </td>
+                    <td>
+                        <span class="badge"
+                              th:classappend="${user.membershipTier.name() == 'DIAMOND' ? 'bg-primary' :
+                                               user.membershipTier.name() == 'GOLD' ? 'bg-warning text-dark' :
+                                               user.membershipTier.name() == 'SILVER' ? 'bg-light text-dark' : 'bg-secondary'}"
+                              th:text="${user.membershipTier}">BRONZE</span>
+                    </td>
+                    <td th:text="${user.loyaltyPoints}">0</td>
+                    <td>
+                        <span th:if="${user.isActive}" class="badge bg-success">Hoạt động</span>
+                        <span th:unless="${user.isActive}" class="badge bg-danger">Đã khóa</span>
+                    </td>
+                    <td><small th:text="${user.createdAt != null ? #temporals.format(user.createdAt, 'dd/MM/yyyy') : 'N/A'}">01/01</small></td>
+                    <td>
+                        <div class="d-flex gap-1 flex-wrap">
+                            <!-- Đổi Role -->
+                            <div class="dropdown" th:if="${user.role.name() != 'ADMIN'}">
+                                <button class="btn btn-sm btn-outline-primary dropdown-toggle" data-bs-toggle="dropdown" style="font-size:0.75rem;">
+                                    Role
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-dark">
+                                    <li th:each="r : ${roles}" th:if="${r.name() != user.role.name()}">
+                                        <form th:action="@{'/admin/users/change-role/' + ${user.id}}" method="post" style="display:inline;">
+                                            <input type="hidden" name="role" th:value="${r}">
+                                            <button type="submit" class="dropdown-item" th:text="${r}">USER</button>
+                                        </form>
+                                    </li>
+                                </ul>
+                            </div>
+                            <!-- Khóa/Mở -->
+                            <form th:if="${user.role.name() != 'ADMIN'}" th:action="@{'/admin/users/toggle/' + ${user.id}}" method="post" style="display:inline;">
+                                <button type="submit" class="btn btn-sm"
+                                        th:classappend="${user.isActive ? 'btn-outline-warning' : 'btn-outline-success'}"
+                                        th:text="${user.isActive ? '🔒 Khóa' : '🔓 Mở'}" style="font-size:0.75rem;">Khóa</button>
+                            </form>
+                            <!-- Reset Password -->
+                            <form th:if="${user.role.name() != 'ADMIN'}" th:action="@{'/admin/users/reset-password/' + ${user.id}}" method="post"
+                                  style="display:inline;" onsubmit="return confirm('Reset mật khẩu thành 123456?')">
+                                <button type="submit" class="btn btn-sm btn-outline-secondary" style="font-size:0.75rem;">
+                                    <i class="bi bi-key"></i> Reset MK
+                                </button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+</body>
+</html>

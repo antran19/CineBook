@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<!-- Trang chi tiết phim -->
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      layout:decorate="~{layouts/main-layout}">
+<head><title th:text="${movie.title}">Chi tiết phim</title></head>
+<body>
+<section layout:fragment="content">
+
+    <!-- BANNER CHI TIẾT PHIM -->
+    <div class="movie-detail-banner">
+        <div class="container">
+            <div class="row align-items-center g-4">
+                <!-- Poster bên trái -->
+                <div class="col-md-4 col-lg-3" data-aos="fade-right">
+                    <div class="detail-poster">
+                        <div th:if="${movie.poster == null}" class="poster-placeholder" style="aspect-ratio: 2/3; border-radius: 12px;">
+                            <i class="bi bi-film"></i>
+                            <span th:text="${movie.title}">Tên phim</span>
+                        </div>
+                        <img th:if="${movie.poster != null}" th:src="@{'/uploads/' + ${movie.poster}}" class="poster-img" style="border-radius: 12px; width: 100%;" th:alt="${movie.title}">
+                    </div>
+                </div>
+                <!-- Thông tin bên phải -->
+                <div class="col-md-8 col-lg-9" data-aos="fade-left">
+                    <h1 class="movie-detail-title" th:text="${movie.title}">Tên phim</h1>
+                    <p class="text-secondary mb-3" th:if="${movie.titleEn != null}" th:text="${movie.titleEn}">English Title</p>
+                    
+                    <div class="movie-detail-badges mb-3">
+                        <span class="age-badge" th:classappend="${movie.ageRating.name()}" th:text="${movie.ageRating.displayName}" style="position: static;">P</span>
+                        <span class="badge bg-dark border" th:each="genre : ${movie.genres}" th:text="${genre.name}">Thể loại</span>
+                    </div>
+
+                    <div class="movie-detail-meta">
+                        <div class="meta-item">
+                            <i class="bi bi-clock"></i>
+                            <span><span th:text="${movie.duration}">120</span> phút</span>
+                        </div>
+                        <div class="meta-item" th:if="${movie.rating > 0}">
+                            <i class="bi bi-star-fill text-warning"></i>
+                            <span><span th:text="${#numbers.formatDecimal(movie.rating, 1, 1)}">8.5</span>/10</span>
+                        </div>
+                        <div class="meta-item" th:if="${movie.releaseDate != null}">
+                            <i class="bi bi-calendar3"></i>
+                            <span th:text="${#temporals.format(movie.releaseDate, 'dd/MM/yyyy')}">01/01/2026</span>
+                        </div>
+                    </div>
+
+                    <div class="movie-detail-info mt-3">
+                        <p th:if="${movie.director != null}"><strong>Đạo diễn:</strong> <span th:text="${movie.director}"></span></p>
+                        <p th:if="${movie.actors != null}"><strong>Diễn viên:</strong> <span th:text="${movie.actors}"></span></p>
+                    </div>
+
+                    <p class="movie-description mt-3" th:text="${movie.description}">Mô tả phim</p>
+                    
+                    <a href="#showtimes" class="btn btn-accent btn-lg mt-3" th:if="${movie.status.name() == 'NOW_SHOWING'}">
+                        <i class="bi bi-ticket-perforated"></i> Mua vé ngay
+                    </a>
+                    <a href="#showtimes" class="btn btn-warning btn-lg mt-3" th:if="${movie.status.name() == 'COMING_SOON' and !groupedShowtimes.isEmpty()}">
+                        <i class="bi bi-calendar-check"></i> Đặt trước ngay
+                    </a>
+                    <span class="btn btn-outline-secondary btn-lg mt-3" th:if="${movie.status.name() == 'COMING_SOON' and groupedShowtimes.isEmpty()}">
+                        <i class="bi bi-calendar-event"></i> Sắp chiếu - Chưa mở bán
+                    </span>
+                    <!-- Nút xem trailer (chỉ hiện khi có trailer) -->
+                    <a href="#trailer" class="btn btn-outline-danger btn-lg mt-3 ms-2" th:if="${movie.trailer != null}">
+                        <i class="bi bi-play-circle-fill"></i> Xem Trailer
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== TRAILER PHIM ===== -->
+    <div class="container section-movies" id="trailer" th:if="${movie.trailer != null}">
+        <h3 data-aos="fade-up"><i class="bi bi-play-btn-fill text-danger"></i> Trailer</h3>
+        <div class="trailer-wrapper" data-aos="zoom-in" style="max-width: 800px; margin: 0 auto;">
+            <div style="position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1);">
+                <iframe th:src="${movie.trailer.replace('watch?v=', 'embed/')}"
+                        style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0;"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                        allowfullscreen></iframe>
+            </div>
+        </div>
+    </div>
+
+    <!-- SUẤT CHIẾU (Hỗ trợ cả Đang chiếu + Đặt trước sắp chiếu) -->
+    <div class="container section-movies" id="showtimes" th:if="${movie.status.name() == 'NOW_SHOWING' or !groupedShowtimes.isEmpty()}">
+        <h3 data-aos="fade-up">
+            <i class="bi bi-calendar-week text-accent"></i>
+            <span th:text="${movie.status.name() == 'COMING_SOON' ? 'Đặt trước - Pre-Sale' : 'Lịch chiếu'}">Lịch chiếu</span>
+            <span th:if="${movie.status.name() == 'COMING_SOON'}" class="badge bg-warning text-dark ms-2" style="font-size:0.6em;">PRE-SALE</span>
+        </h3>
+
+        <!-- Thông báo đặt trước -->
+        <div th:if="${movie.status.name() == 'COMING_SOON' and !groupedShowtimes.isEmpty()}" class="alert" data-aos="fade-up"
+             style="background: rgba(255,193,7,0.1); border: 1px solid rgba(255,193,7,0.3); border-radius:12px; color:#ffc107;">
+            <i class="bi bi-info-circle"></i> <strong>Đặt trước!</strong> Phim khởi chiếu 
+            <span th:text="${#temporals.format(movie.releaseDate, 'dd/MM/yyyy')}"></span>.
+            Đặt vé sớm để chọn ghế đẹp nhất! Vé đặt trước sẽ tự động xác nhận khi phim ra mắt.
+        </div>
+        
+        <div th:if="${groupedShowtimes.isEmpty()}" class="text-center py-4">
+            <p class="text-secondary">Chưa có suất chiếu nào</p>
+        </div>
+
+        <!-- Nhóm theo rạp -->
+        <div th:each="cinemaEntry : ${groupedShowtimes}" class="showtime-cinema-group" data-aos="fade-up">
+            <h5 class="cinema-name">
+                <i class="bi bi-building"></i> 
+                <span th:text="${cinemaEntry.key}">Tên rạp</span>
+            </h5>
+            
+            <!-- Nhóm theo ngày -->
+            <div th:each="dateEntry : ${cinemaEntry.value}" class="showtime-date-group">
+                <p class="showtime-date">
+                    <i class="bi bi-calendar3"></i>
+                    <span th:text="${#temporals.format(dateEntry.key, 'EEEE, dd/MM/yyyy')}">Thứ hai, 22/03/2026</span>
+                </p>
+                <div class="showtime-buttons">
+                    <a th:each="st : ${dateEntry.value}" 
+                       th:href="@{/bookings/select-seat(showtimeId=${st.id})}"
+                       class="btn btn-showtime">
+                        <span class="showtime-format-tag" th:text="${st.formatDisplay}" 
+                              th:style="'background:' + (${st.format?.name() == 'IMAX_2D' || st.format?.name() == 'IMAX_3D'} ? '#005baa' : (${st.format?.name() == 'THREE_D'} ? '#8e44ad' : (${st.format?.name() == 'CINE_FOREST'} ? '#16a085' : (${st.format?.name() == 'GOLD_CLASS'} ? '#d4a017' : '#E50914'))))">2D</span>
+                        <span class="showtime-time" th:text="${#temporals.format(st.startTime, 'HH:mm')}">10:00</span>
+                        <span class="showtime-lang" th:text="${st.language?.name() == 'DUBBED' ? 'TM' : 'PĐ'}">PĐ</span>
+                        <span class="showtime-price" th:text="${#numbers.formatDecimal(st.basePrice, 0, 'COMMA', 0, 'POINT')} + '₫'">75.000₫</span>
+                        <span th:if="${st.isPreSale}" class="pre-sale-badge">Đặt trước</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- ===== THÔNG BÁO SUCCESS / ERROR ===== -->
+    <div class="container" th:if="${success}" style="margin-top: 20px;">
+        <div class="alert alert-success alert-dismissible fade show">
+            <i class="bi bi-check-circle"></i> <span th:text="${success}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    </div>
+    <div class="container" th:if="${error}" style="margin-top: 20px;">
+        <div class="alert alert-danger alert-dismissible fade show">
+            <i class="bi bi-exclamation-circle"></i> <span th:text="${error}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    </div>
+
+    <!-- ===== ĐÁNH GIÁ PHIM - PHASE 9 ===== -->
+    <div class="container section-movies" id="reviews">
+        <h3 data-aos="fade-up">
+            <i class="bi bi-star-fill text-warning"></i> Đánh giá phim
+            <small class="text-secondary" th:text="'(' + ${reviewCount} + ' đánh giá)'"></small>
+        </h3>
+
+        <div class="row g-4">
+            <!-- CỘT TRÁI: Điểm trung bình + Form đánh giá -->
+            <div class="col-lg-4" data-aos="fade-right">
+                <!-- Điểm trung bình -->
+                <div class="card bg-dark border-secondary text-center p-4 mb-3">
+                    <div style="font-size: 3rem; font-weight: 800;" class="text-warning"
+                         th:text="${#numbers.formatDecimal(avgRating, 1, 1)}">0.0</div>
+                    <div class="d-flex justify-content-center gap-1 mb-2">
+                        <!-- Hiển thị 10 ngôi sao (filled vs empty) -->
+                        <i th:each="i : ${#numbers.sequence(1,10)}" class="bi"
+                           th:classappend="${i <= avgRating ? 'bi-star-fill text-warning' : 'bi-star text-secondary'}"
+                           style="font-size: 0.9rem;"></i>
+                    </div>
+                    <small class="text-secondary" th:text="${reviewCount} + ' đánh giá'">0 đánh giá</small>
+                </div>
+
+                <!-- Form đánh giá (chỉ hiện khi đăng nhập + chưa đánh giá) -->
+                <div sec:authorize="isAuthenticated()" th:if="${!hasReviewed}">
+                    <div class="card bg-dark border-secondary">
+                        <div class="card-header bg-transparent border-secondary">
+                            <h6 class="mb-0"><i class="bi bi-pencil-square"></i> Viết đánh giá</h6>
+                        </div>
+                        <div class="card-body">
+                            <form th:action="@{/movies/{id}/review(id=${movie.id})}" method="post">
+                                <!-- Star Rating Interactive -->
+                                <div class="mb-3 text-center">
+                                    <label class="form-label">Chấm điểm (1-10)</label>
+                                    <div class="star-rating" id="starRating">
+                                        <span th:each="i : ${#numbers.sequence(1,10)}"
+                                              th:data-value="${i}" class="star-item"
+                                              style="font-size: 1.5rem; cursor: pointer; padding: 2px;">
+                                            <i class="bi bi-star"></i>
+                                        </span>
+                                    </div>
+                                    <input type="hidden" name="rating" id="ratingInput" required>
+                                    <small class="text-secondary" id="ratingText">Nhấn để chọn điểm</small>
+                                </div>
+                                <!-- Bình luận -->
+                                <div class="mb-3">
+                                    <textarea name="comment" class="form-control bg-dark text-light border-secondary"
+                                              rows="3" placeholder="Chia sẻ cảm nhận của bạn..." maxlength="500"></textarea>
+                                </div>
+                                <button type="submit" class="btn btn-accent w-100" id="submitReviewBtn" disabled>
+                                    <i class="bi bi-send"></i> Gửi đánh giá
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Đã đánh giá rồi -->
+                <div sec:authorize="isAuthenticated()" th:if="${hasReviewed}" class="card bg-dark border-success">
+                    <div class="card-body text-center py-3">
+                        <i class="bi bi-check-circle-fill text-success" style="font-size: 2rem;"></i>
+                        <p class="mb-0 mt-2">Bạn đã đánh giá phim này</p>
+                    </div>
+                </div>
+
+                <!-- Chưa đăng nhập -->
+                <div sec:authorize="!isAuthenticated()" class="card bg-dark border-secondary">
+                    <div class="card-body text-center py-3">
+                        <p class="mb-2">Đăng nhập để đánh giá phim</p>
+                        <a th:href="@{/auth/login}" class="btn btn-outline-light btn-sm">
+                            <i class="bi bi-box-arrow-in-right"></i> Đăng nhập
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CỘT PHẢI: Danh sách đánh giá -->
+            <div class="col-lg-8" data-aos="fade-left">
+                <!-- Từng review -->
+                <div th:each="r : ${reviews}" class="card bg-dark border-secondary mb-3">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div class="d-flex align-items-center gap-2">
+                                <i class="bi bi-person-circle" style="font-size: 1.8rem;"></i>
+                                <div>
+                                    <strong th:text="${r.user.fullName}">User</strong>
+                                    <small class="d-block text-secondary"
+                                           th:text="${#temporals.format(r.createdAt, 'HH:mm dd/MM/yyyy')}">01/01/2026</small>
+                                </div>
+                            </div>
+                            <!-- Điểm đánh giá -->
+                            <div class="d-flex align-items-center gap-1">
+                                <i th:each="i : ${#numbers.sequence(1,10)}" class="bi"
+                                   th:classappend="${i <= r.rating ? 'bi-star-fill text-warning' : 'bi-star text-secondary'}"
+                                   style="font-size: 0.7rem;"></i>
+                                <span class="badge bg-warning text-dark ms-1" th:text="${r.rating} + '/10'">8/10</span>
+                            </div>
+                        </div>
+                        <!-- Nội dung bình luận -->
+                        <p th:if="${r.comment != null}" class="mt-2 mb-0" th:text="${r.comment}" style="line-height: 1.7;">
+                            Bình luận...
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Chưa có đánh giá -->
+                <div th:if="${#lists.isEmpty(reviews)}" class="text-center py-5">
+                    <i class="bi bi-chat-square-text" style="font-size: 3rem; color: #555;"></i>
+                    <p class="text-secondary mt-2">Chưa có đánh giá nào. Hãy là người đầu tiên!</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript cho Star Rating Interactive -->
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const stars = document.querySelectorAll('.star-item');
+        const ratingInput = document.getElementById('ratingInput');
+        const ratingText = document.getElementById('ratingText');
+        const submitBtn = document.getElementById('submitReviewBtn');
+
+        if (!stars.length) return; // Không có form thì bỏ qua
+
+        // Mô tả cho mỗi mức điểm
+        const descriptions = {
+            1: '😫 Rất tệ', 2: '😞 Tệ', 3: '😐 Kém', 4: '😕 Tạm được',
+            5: '🙂 Trung bình', 6: '😊 Khá', 7: '😃 Tốt', 8: '😍 Rất tốt',
+            9: '🤩 Xuất sắc', 10: '🏆 Kiệt tác'
+        };
+
+        stars.forEach(star => {
+            // Hover → sáng tạm
+            star.addEventListener('mouseenter', function() {
+                const val = parseInt(this.dataset.value);
+                highlightStars(val);
+            });
+
+            // Click → chọn luôn
+            star.addEventListener('click', function() {
+                const val = parseInt(this.dataset.value);
+                ratingInput.value = val;
+                highlightStars(val);
+                ratingText.textContent = descriptions[val] || val + ' điểm';
+                ratingText.style.color = '#ffd700';
+                submitBtn.disabled = false;
+            });
+        });
+
+        // Mouseleave → reset về giá trị đã chọn
+        document.getElementById('starRating').addEventListener('mouseleave', function() {
+            const selected = parseInt(ratingInput.value) || 0;
+            highlightStars(selected);
+        });
+
+        // Hàm highlight sao
+        function highlightStars(count) {
+            stars.forEach(s => {
+                const val = parseInt(s.dataset.value);
+                const icon = s.querySelector('i');
+                if (val <= count) {
+                    icon.className = 'bi bi-star-fill text-warning';
+                } else {
+                    icon.className = 'bi bi-star text-secondary';
+                }
+            });
+        }
+    });
+    </script>
+
+    <style>
+        .showtime-format-tag {
+            display: inline-block; padding: 2px 6px; border-radius: 4px;
+            font-size: 0.65rem; font-weight: 700; color: #fff;
+            letter-spacing: 0.5px; margin-right: 2px;
+        }
+        .showtime-lang {
+            font-size: 0.6rem; color: #aaa; background: rgba(255,255,255,0.08);
+            padding: 1px 5px; border-radius: 3px; margin-left: 2px;
+        }
+        .pre-sale-badge {
+            display: block; margin-top: 4px;
+            font-size: 0.6rem; color: #ffc107; font-weight: 600;
+            letter-spacing: 0.5px; text-transform: uppercase;
+        }
+        .btn-showtime {
+            position: relative; text-align: center; min-width: 110px;
+        }
+    </style>
+
+</section>
+</body>
+</html>

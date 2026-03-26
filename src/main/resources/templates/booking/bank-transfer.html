@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<!-- Trang thanh toán chuyển khoản QR - MB Bank -->
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/main-layout}">
+<head><title>Chuyển khoản ngân hàng</title></head>
+<body>
+<section layout:fragment="content">
+    <div class="container" style="padding-top: 100px; max-width: 600px;">
+
+        <!-- Header -->
+        <div class="text-center mb-4" data-aos="fade-up">
+            <div class="bank-transfer-icon mb-3">
+                <i class="bi bi-qr-code-scan" style="font-size: 3rem; color: var(--primary);"></i>
+            </div>
+            <h3>Quét mã QR để thanh toán</h3>
+            <p class="text-secondary">Vui lòng chuyển khoản đúng số tiền và nội dung bên dưới</p>
+        </div>
+
+        <!-- Countdown -->
+        <div class="booking-timer" data-aos="fade-up">
+            <i class="bi bi-clock-history"></i>
+            <span>Thời gian thanh toán còn: </span>
+            <span id="paymentCountdown" class="timer-value">15:00</span>
+        </div>
+
+        <!-- QR Code Card -->
+        <div class="bank-transfer-card" data-aos="fade-up">
+            <!-- Logo ngân hàng -->
+            <div class="bank-header">
+                <div style="width:36px;height:36px;background:linear-gradient(135deg,#1e4d8c,#0072bc);border-radius:8px;display:inline-flex;align-items:center;justify-content:center;">
+                    <span style="color:white;font-weight:800;font-size:11px;">MB</span>
+                </div>
+                <span class="fw-bold" th:text="${bankName}">MB Bank</span>
+            </div>
+
+            <!-- QR Code từ VietQR API -->
+            <div class="qr-container">
+                <img th:src="${qrUrl}" alt="QR Code chuyển khoản" class="qr-image">
+            </div>
+
+            <!-- Thông tin chuyển khoản -->
+            <div class="transfer-info">
+                <div class="transfer-row">
+                    <span class="transfer-label">Chủ tài khoản</span>
+                    <span class="transfer-value fw-bold" th:text="${accountName}">TRAN NGUYEN MINH AN</span>
+                </div>
+                <div class="transfer-row">
+                    <span class="transfer-label">Số tài khoản</span>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="transfer-value fw-bold" id="accountNumber" th:text="${accountNumber}">0974114657</span>
+                        <button class="btn btn-sm btn-outline-light" onclick="copyText('accountNumber')">
+                            <i class="bi bi-clipboard"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="transfer-row">
+                    <span class="transfer-label">Số tiền</span>
+                    <span class="transfer-value text-accent fw-bold" style="font-size: 1.3rem;"
+                          th:text="${#numbers.formatDecimal(booking.finalAmount, 0, 'COMMA', 0, 'POINT')} + '₫'">314,000₫</span>
+                </div>
+                <div class="transfer-row">
+                    <span class="transfer-label">Nội dung CK</span>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="transfer-value fw-bold text-warning" id="transferContent" 
+                              th:text="${transferContent}">CineBook CB123456</span>
+                        <button class="btn btn-sm btn-outline-light" onclick="copyText('transferContent')">
+                            <i class="bi bi-clipboard"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Cảnh báo -->
+            <div class="transfer-warning">
+                <i class="bi bi-exclamation-triangle-fill text-warning"></i>
+                <small>Vui lòng nhập <strong>đúng nội dung chuyển khoản</strong> để hệ thống tự động xác nhận.</small>
+            </div>
+        </div>
+
+        <!-- Trạng thái chờ thanh toán - Auto detect -->
+        <div class="text-center mt-4" data-aos="fade-up">
+            <!-- Trạng thái: Đang chờ -->
+            <div id="waitingStatus" class="mb-3">
+                <div style="width:60px;height:60px;border:3px solid rgba(255,193,7,0.2);border-top:3px solid #FFC107;border-radius:50%;animation:spin 1s linear infinite;margin:0 auto 12px;"></div>
+                <p style="color:#FFC107;font-weight:600;font-size:1.1rem;margin-bottom:4px;">
+                    <i class="bi bi-broadcast"></i> Đang chờ nhận tiền...
+                </p>
+                <p class="text-secondary" style="font-size:0.85rem;">
+                    Hệ thống tự động xác nhận khi nhận được chuyển khoản. <br>
+                    Bạn <strong>không cần bấm nút gì</strong>, chỉ cần chuyển khoản đúng thông tin.
+                </p>
+            </div>
+
+            <!-- Trạng thái: Thành công (ẩn mặc định) -->
+            <div id="successStatus" style="display:none;" class="mb-3">
+                <div style="width:60px;height:60px;background:rgba(46,204,113,0.15);border-radius:50%;display:inline-flex;align-items:center;justify-content:center;margin-bottom:12px;">
+                    <i class="bi bi-check-circle-fill" style="font-size:2.5rem;color:#2ecc71;"></i>
+                </div>
+                <p style="color:#2ecc71;font-weight:700;font-size:1.2rem;">
+                    ✅ Đã nhận tiền thành công!
+                </p>
+                <p class="text-secondary">Đang chuyển sang trang vé...</p>
+            </div>
+
+            <a href="/" class="btn btn-outline-secondary w-100 mt-2">
+                <i class="bi bi-x-circle"></i> Hủy đơn hàng
+            </a>
+        </div>
+    </div>
+
+    <style>
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+
+    <script th:inline="javascript">
+        /*<![CDATA[*/
+        // Mã đơn hàng (dùng để polling API kiểm tra trạng thái)
+        const bookingCode = /*[[${booking.bookingCode}]]*/ '';
+        
+        // === AUTO-DETECT PAYMENT: Gọi API mỗi 3 giây ===
+        // Server chạy SepayService kiểm tra giao dịch SePay mỗi 10 giây
+        // Frontend polling API mỗi 3 giây để cập nhật UI
+        const pollInterval = setInterval(() => {
+            fetch('/bookings/api/check-payment/' + bookingCode)
+                .then(r => r.json())
+                .then(data => {
+                    if (data.confirmed) {
+                        // ✅ Thanh toán đã được xác nhận!
+                        clearInterval(pollInterval);
+                        clearInterval(timer);
+                        
+                        // Hiện trạng thái thành công
+                        document.getElementById('waitingStatus').style.display = 'none';
+                        document.getElementById('successStatus').style.display = 'block';
+                        
+                        // Chuyển sang trang thành công sau 2 giây
+                        setTimeout(() => {
+                            window.location.href = '/bookings/success/' + bookingCode;
+                        }, 2000);
+                    }
+                })
+                .catch(err => console.log('Polling error:', err));
+        }, 3000); // Mỗi 3 giây
+
+        // Copy text khi click icon clipboard
+        function copyText(elementId) {
+            const text = document.getElementById(elementId).textContent;
+            navigator.clipboard.writeText(text).then(() => {
+                const btn = event.currentTarget;
+                const originalHtml = btn.innerHTML;
+                btn.innerHTML = '<i class="bi bi-check-lg text-success"></i>';
+                setTimeout(() => btn.innerHTML = originalHtml, 2000);
+            });
+        }
+
+        // Countdown 15 phút
+        let timeLeft = 900;
+        const countdownEl = document.getElementById('paymentCountdown');
+        const timer = setInterval(() => {
+            timeLeft--;
+            const m = Math.floor(timeLeft / 60);
+            const s = timeLeft % 60;
+            countdownEl.textContent = m.toString().padStart(2, '0') + ':' + s.toString().padStart(2, '0');
+            if (timeLeft <= 120) countdownEl.style.color = '#E50914';
+            if (timeLeft <= 0) {
+                clearInterval(timer);
+                clearInterval(pollInterval);
+                alert('Hết thời gian thanh toán! Đơn hàng đã bị hủy.');
+                window.location.href = '/';
+            }
+        }, 1000);
+        /*]]>*/
+    </script>
+</section>
+</body>
+</html>
+

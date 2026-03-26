@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<!-- B2: Quản lý Rạp & Phòng chiếu -->
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/admin-layout}">
+<head><title>Quản lý Rạp</title></head>
+<body>
+<span layout:fragment="pageTitle"><i class="bi bi-building"></i> Quản lý Rạp &amp; Phòng chiếu</span>
+
+<section layout:fragment="adminContent">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <span class="text-secondary" th:text="'Tổng: ' + ${cinemas.size()} + ' rạp'"></span>
+        <button class="btn btn-accent" data-bs-toggle="modal" data-bs-target="#cinemaModal" onclick="resetCinemaForm()">
+            <i class="bi bi-plus-circle"></i> Thêm rạp mới
+        </button>
+    </div>
+
+    <!-- Danh sách rạp -->
+    <div th:each="cinema : ${cinemas}" class="admin-table-card mb-4">
+        <div class="d-flex justify-content-between align-items-center p-3" style="background: rgba(229,9,20,0.1); border-radius: 12px 12px 0 0;">
+            <div>
+                <h5 class="mb-0"><i class="bi bi-building"></i> <span th:text="${cinema.name}">CGV</span></h5>
+                <small class="text-secondary">
+                    <i class="bi bi-geo-alt"></i> <span th:text="${cinema.address}">Địa chỉ</span>
+                    | <i class="bi bi-telephone"></i> <span th:text="${cinema.phone != null ? cinema.phone : 'N/A'}">SĐT</span>
+                    | <i class="bi bi-pin-map"></i> <span th:text="${cinema.city}">TP</span>
+                </small>
+            </div>
+            <div class="d-flex gap-2">
+                <button class="btn btn-sm btn-outline-primary btn-edit-cinema"
+                        th:data-id="${cinema.id}" th:data-name="${cinema.name}"
+                        th:data-address="${cinema.address}" th:data-city="${cinema.city}"
+                        th:data-phone="${cinema.phone}">
+                    <i class="bi bi-pencil"></i>
+                </button>
+                <form th:action="@{'/admin/cinemas/delete/' + ${cinema.id}}" method="post" style="display:inline;"
+                      onsubmit="return confirm('Xóa rạp này?')">
+                    <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                </form>
+                <button class="btn btn-sm btn-outline-success btn-add-screen" th:data-cinema-id="${cinema.id}">
+                    <i class="bi bi-plus"></i> Thêm phòng
+                </button>
+            </div>
+        </div>
+        <!-- Phòng chiếu -->
+        <table class="table table-dark table-hover mb-0" th:if="${cinema.screens != null and !cinema.screens.isEmpty()}">
+            <thead><tr><th>Phòng</th><th>Loại</th><th>Số ghế</th><th>Thao tác</th></tr></thead>
+            <tbody>
+                <tr th:each="screen : ${cinema.screens}">
+                    <td><i class="bi bi-display"></i> <span th:text="${screen.name}">Phòng 1</span></td>
+                    <td><span class="badge bg-info" th:text="${screen.type.displayName}">2D</span></td>
+                    <td th:text="${screen.totalSeats}">80</td>
+                    <td>
+                        <form th:action="@{'/admin/screens/delete/' + ${screen.id}}" method="post" style="display:inline;"
+                              onsubmit="return confirm('Xóa phòng này?')">
+                            <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                        </form>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+        <div th:if="${cinema.screens == null or cinema.screens.isEmpty()}" class="p-3 text-secondary text-center">
+            <i class="bi bi-exclamation-circle"></i> Chưa có phòng chiếu
+        </div>
+    </div>
+
+    <!-- Modal Thêm/Sửa Rạp -->
+    <div class="modal fade" id="cinemaModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content bg-dark">
+                <form th:action="@{/admin/cinemas/save}" method="post">
+                    <div class="modal-header border-secondary">
+                        <h5 class="modal-title" id="cinemaModalTitle"><i class="bi bi-building"></i> Thêm rạp mới</h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <input type="hidden" name="cinemaId" id="cinemaId">
+                        <div class="mb-3">
+                            <label class="form-label">Tên rạp *</label>
+                            <input type="text" class="form-control bg-dark text-light border-secondary" name="name" id="cinemaName" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Địa chỉ *</label>
+                            <input type="text" class="form-control bg-dark text-light border-secondary" name="address" id="cinemaAddress" required>
+                        </div>
+                        <div class="row">
+                            <div class="col-6 mb-3">
+                                <label class="form-label">Thành phố *</label>
+                                <input type="text" class="form-control bg-dark text-light border-secondary" name="city" id="cinemaCity" required>
+                            </div>
+                            <div class="col-6 mb-3">
+                                <label class="form-label">Số điện thoại</label>
+                                <input type="text" class="form-control bg-dark text-light border-secondary" name="phone" id="cinemaPhone">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-secondary">
+                        <button type="submit" class="btn btn-accent"><i class="bi bi-check-lg"></i> Lưu</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Thêm Phòng Chiếu -->
+    <div class="modal fade" id="screenModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content bg-dark">
+                <form th:action="@{/admin/screens/save}" method="post">
+                    <div class="modal-header border-secondary">
+                        <h5 class="modal-title"><i class="bi bi-display"></i> Thêm phòng chiếu</h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <input type="hidden" name="cinemaId" id="screenCinemaId">
+                        <div class="mb-3">
+                            <label class="form-label">Tên phòng *</label>
+                            <input type="text" class="form-control bg-dark text-light border-secondary" name="name" required placeholder="VD: Phòng 3">
+                        </div>
+                        <div class="row">
+                            <div class="col-6 mb-3">
+                                <label class="form-label">Số ghế *</label>
+                                <input type="number" class="form-control bg-dark text-light border-secondary" name="totalSeats" value="80" required>
+                            </div>
+                            <div class="col-6 mb-3">
+                                <label class="form-label">Loại phòng *</label>
+                                <select class="form-select bg-dark text-light border-secondary" name="type">
+                                    <option th:each="t : ${screenTypes}" th:value="${t}" th:text="${t.displayName}">2D</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="alert alert-info py-2"><small><i class="bi bi-info-circle"></i> Ghế sẽ được tạo tự động (A-H, VIP hàng F-G, Couple hàng H)</small></div>
+                    </div>
+                    <div class="modal-footer border-secondary">
+                        <button type="submit" class="btn btn-accent"><i class="bi bi-check-lg"></i> Tạo phòng</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function resetCinemaForm() {
+            document.getElementById('cinemaId').value = '';
+            document.getElementById('cinemaName').value = '';
+            document.getElementById('cinemaAddress').value = '';
+            document.getElementById('cinemaCity').value = '';
+            document.getElementById('cinemaPhone').value = '';
+            document.getElementById('cinemaModalTitle').innerText = 'Thêm rạp mới';
+        }
+        // Edit cinema - use data attributes
+        document.addEventListener('DOMContentLoaded', function() {
+            document.querySelectorAll('.btn-edit-cinema').forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                    document.getElementById('cinemaId').value = this.dataset.id;
+                    document.getElementById('cinemaName').value = this.dataset.name;
+                    document.getElementById('cinemaAddress').value = this.dataset.address;
+                    document.getElementById('cinemaCity').value = this.dataset.city;
+                    document.getElementById('cinemaPhone').value = this.dataset.phone || '';
+                    document.getElementById('cinemaModalTitle').innerText = 'Sửa rạp: ' + this.dataset.name;
+                    new bootstrap.Modal(document.getElementById('cinemaModal')).show();
+                });
+            });
+            document.querySelectorAll('.btn-add-screen').forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                    document.getElementById('screenCinemaId').value = this.dataset.cinemaId;
+                    new bootstrap.Modal(document.getElementById('screenModal')).show();
+                });
+            });
+        });
+    </script>
+</section>
+</body>
+</html>

@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<!-- BƯỚC 3: Xác nhận & Chọn phương thức thanh toán -->
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/main-layout}">
+<head><title>Xác nhận đặt vé</title></head>
+<body>
+<section layout:fragment="content">
+    <div class="container" style="padding-top: 100px; max-width: 800px;">
+
+        <h3 class="mb-4" data-aos="fade-up">
+            <i class="bi bi-clipboard-check text-accent"></i> Xác nhận đặt vé
+        </h3>
+
+        <!-- Thông tin phim -->
+        <div class="confirm-card mb-3" data-aos="fade-up">
+            <div class="confirm-section">
+                <h5><i class="bi bi-film text-accent"></i> Thông tin phim</h5>
+                <table class="confirm-table">
+                    <tr>
+                        <td>Phim</td>
+                        <td class="fw-bold" th:text="${showtime.movie.title}">Tên phim</td>
+                    </tr>
+                    <tr>
+                        <td>Rạp</td>
+                        <td th:text="${showtime.screen.cinema.name}">Rạp</td>
+                    </tr>
+                    <tr>
+                        <td>Phòng</td>
+                        <td th:text="${showtime.screen.name}">Phòng</td>
+                    </tr>
+                    <tr>
+                        <td>Suất chiếu</td>
+                        <td>
+                            <span th:text="${#temporals.format(showtime.startTime, 'HH:mm')}">19:00</span>
+                            - <span th:text="${#temporals.format(showtime.startTime, 'dd/MM/yyyy')}">22/03</span>
+                        </td>
+                    </tr>
+                </table>
+            </div>
+
+            <!-- Ghế đã chọn -->
+            <div class="confirm-section">
+                <h5><i class="bi bi-grid-3x3 text-accent"></i> Ghế đã chọn</h5>
+                <div class="selected-seats-display">
+                    <span th:each="seat : ${selectedSeats}" class="seat-tag"
+                          th:text="${seat.rowName + seat.seatNumber}">A1</span>
+                </div>
+                <div class="summary-row mt-2">
+                    <span class="text-secondary">Tiền vé</span>
+                    <span class="fw-bold" th:text="${#numbers.formatDecimal(seatTotal, 0, 'COMMA', 0, 'POINT')} + '₫'">225,000₫</span>
+                </div>
+            </div>
+
+            <!-- Combo -->
+            <div class="confirm-section" th:if="${comboTotal != null and comboTotal > 0}">
+                <h5><i class="bi bi-basket text-accent"></i> Bắp nước</h5>
+                <div class="summary-row">
+                    <span class="text-secondary">Tổng combo</span>
+                    <span class="fw-bold" th:text="${#numbers.formatDecimal(comboTotal, 0, 'COMMA', 0, 'POINT')} + '₫'">89,000₫</span>
+                </div>
+            </div>
+
+            <!-- Mã giảm giá -->
+            <div class="confirm-section" style="border-top: 1px solid rgba(255,255,255,0.06); padding-top: 16px;">
+                <h5><i class="bi bi-tag text-accent"></i> Mã giảm giá</h5>
+                <div class="d-flex gap-2">
+                    <input type="text" id="promoCodeInput" class="form-control"
+                           placeholder="Nhập mã giảm giá (VD: SALE20)"
+                           style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); color: #fff; text-transform: uppercase; border-radius: 10px;">
+                    <button type="button" class="btn btn-accent" onclick="applyPromo()" id="applyPromoBtn"
+                            style="white-space: nowrap; border-radius: 10px;">
+                        <i class="bi bi-check-lg"></i> Áp dụng
+                    </button>
+                </div>
+                <div id="promoMessage" class="mt-2 small"></div>
+            </div>
+
+            <!-- Tổng cộng chi tiết -->
+            <div class="confirm-total"
+                 th:data-total-amount="${totalAmount}"
+                 th:data-membership-discount="${discount}"
+                 th:data-final-amount="${finalAmount}">
+                <div class="summary-row">
+                    <span class="text-secondary">Tạm tính</span>
+                    <span th:text="${#numbers.formatDecimal(totalAmount, 0, 'COMMA', 0, 'POINT')} + '₫'">314,000₫</span>
+                </div>
+                <!-- Giảm giá thành viên -->
+                <div class="summary-row" th:if="${discountPercent > 0}" style="color: #2ecc71;">
+                    <span>🎖️ Giảm thành viên (<span th:text="${discountPercent}">5</span>%)</span>
+                    <span th:text="'-' + ${#numbers.formatDecimal(discount, 0, 'COMMA', 0, 'POINT')} + '₫'">-15,700₫</span>
+                </div>
+                <!-- Giảm giá khuyến mãi (cập nhật bằng JS) -->
+                <div class="summary-row" id="promoDiscountRow" style="display:none; color: #2ecc71;">
+                    <span>🎁 <span id="promoNameLabel">Mã giảm giá</span></span>
+                    <span id="promoDiscountAmount">-0₫</span>
+                </div>
+                <hr style="border-color: rgba(255,255,255,0.08); margin: 8px 0;">
+                <div class="summary-row total-row">
+                    <span>TỔNG THANH TOÁN</span>
+                    <span class="text-accent" style="font-size: 1.4rem;" id="finalAmountLabel"
+                          th:text="${#numbers.formatDecimal(finalAmount, 0, 'COMMA', 0, 'POINT')} + '₫'">298,300₫</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- CHỌN PHƯƠNG THỨC THANH TOÁN -->
+        <div class="confirm-card mb-4" data-aos="fade-up">
+            <h5 class="mb-3"><i class="bi bi-credit-card text-accent"></i> Chọn phương thức thanh toán</h5>
+
+            <form id="paymentForm" th:action="@{/bookings/process}" method="post">
+                <!-- Hidden fields: truyền dữ liệu booking -->
+                <input type="hidden" name="showtimeId" th:value="${showtime.id}">
+                <th:block th:each="id : ${seatIds}">
+                    <input type="hidden" name="seatIds" th:value="${id}">
+                </th:block>
+                <th:block th:if="${comboIds != null}" th:each="id : ${comboIds}">
+                    <input type="hidden" name="comboIds" th:value="${id}">
+                </th:block>
+                <th:block th:if="${comboQuantities != null}" th:each="qty : ${comboQuantities}">
+                    <input type="hidden" name="comboQuantities" th:value="${qty}">
+                </th:block>
+                <input type="hidden" name="paymentMethod" id="paymentMethodInput" value="BANK_TRANSFER">
+                <input type="hidden" name="promotionCode" id="promotionCodeInput" value="">
+
+                <!-- Card chọn VNPay -->
+                <div class="payment-option selected" onclick="selectPayment('VNPAY', this)">
+                    <div class="payment-option-icon">
+                        <div style="width:40px;height:40px;background:linear-gradient(135deg,#005baa,#00aeef);border-radius:8px;display:flex;align-items:center;justify-content:center;">
+                            <span style="color:white;font-weight:800;font-size:11px;">VN<br>PAY</span>
+                        </div>
+                    </div>
+                    <div class="payment-option-info">
+                        <strong>VNPay</strong>
+                        <small class="text-secondary d-block">Thanh toán qua cổng VNPay (ATM/Visa/QR)</small>
+                    </div>
+                    <i class="bi bi-check-circle-fill payment-check"></i>
+                </div>
+
+                <!-- Card chọn chuyển khoản QR -->
+                <div class="payment-option" onclick="selectPayment('BANK_TRANSFER', this)">
+                    <div class="payment-option-icon">
+                        <div style="width:40px;height:40px;background:linear-gradient(135deg,#1e4d8c,#0072bc);border-radius:8px;display:flex;align-items:center;justify-content:center;">
+                            <span style="color:white;font-weight:800;font-size:12px;">MB</span>
+                        </div>
+                    </div>
+                    <div class="payment-option-info">
+                        <strong>Chuyển khoản QR</strong>
+                        <small class="text-secondary d-block">Quét mã QR MB Bank - Xác nhận tức thì</small>
+                    </div>
+                    <i class="bi bi-check-circle-fill payment-check"></i>
+                </div>
+
+                <button type="submit" class="btn btn-accent btn-lg w-100 mt-3">
+                    <i class="bi bi-shield-check"></i> Xác nhận & Thanh toán
+                </button>
+            </form>
+
+            <a th:href="@{/bookings/select-seat(showtimeId=${showtime.id})}" 
+               class="btn btn-outline-secondary w-100 mt-2">
+                <i class="bi bi-arrow-left"></i> Quay lại chọn ghế
+            </a>
+        </div>
+    </div>
+
+    <script>
+        // Khởi tạo mặc định: chọn VNPay
+        document.getElementById('paymentMethodInput').value = 'VNPAY';
+
+        // Click chọn phương thức thanh toán
+        function selectPayment(method, element) {
+            document.querySelectorAll('.payment-option').forEach(el => el.classList.remove('selected'));
+            element.classList.add('selected');
+            document.getElementById('paymentMethodInput').value = method;
+        }
+
+        // Format số VND
+        function formatVND(num) {
+            return new Intl.NumberFormat('vi-VN').format(num);
+        }
+
+        // Áp dụng mã giảm giá
+        function applyPromo() {
+            const code = document.getElementById('promoCodeInput').value.trim().toUpperCase();
+            if (!code) {
+                document.getElementById('promoMessage').innerHTML = 
+                    '<span class="text-warning">⚠️ Vui lòng nhập mã giảm giá!</span>';
+                return;
+            }
+
+            const totalEl = document.querySelector('.confirm-total');
+            const totalAmount = totalEl.dataset.totalAmount;
+            const membershipDiscount = totalEl.dataset.membershipDiscount;
+
+            const csrfToken = document.querySelector('meta[name="_csrf"]').content;
+            const csrfHeader = document.querySelector('meta[name="_csrf_header"]').content;
+
+            document.getElementById('applyPromoBtn').disabled = true;
+            document.getElementById('applyPromoBtn').innerHTML = '<i class="bi bi-hourglass-split"></i> Đang kiểm tra...';
+
+            fetch('/bookings/apply-promotion', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    [csrfHeader]: csrfToken
+                },
+                body: JSON.stringify({
+                    code: code,
+                    totalAmount: totalAmount,
+                    membershipDiscount: membershipDiscount
+                })
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.valid) {
+                    // Hiện giảm giá
+                    document.getElementById('promoDiscountRow').style.display = 'flex';
+                    document.getElementById('promoNameLabel').textContent = data.promoName + ' (-' + data.discountPercent + '%)';
+                    document.getElementById('promoDiscountAmount').textContent = '-' + formatVND(data.discountAmount) + '₫';
+                    document.getElementById('promotionCodeInput').value = code;
+                    // Cập nhật tổng
+                    document.getElementById('finalAmountLabel').textContent = formatVND(data.newFinalAmount) + '₫';
+                    document.getElementById('promoMessage').innerHTML = 
+                        '<span class="text-success">✅ ' + data.message + '</span>';
+                    // Disable input
+                    document.getElementById('promoCodeInput').disabled = true;
+                    document.getElementById('applyPromoBtn').innerHTML = '<i class="bi bi-check-lg"></i> Đã áp dụng';
+                    document.getElementById('applyPromoBtn').classList.remove('btn-accent');
+                    document.getElementById('applyPromoBtn').classList.add('btn-success');
+                } else {
+                    document.getElementById('promoMessage').innerHTML = 
+                        '<span class="text-danger">❌ ' + data.message + '</span>';
+                    document.getElementById('applyPromoBtn').disabled = false;
+                    document.getElementById('applyPromoBtn').innerHTML = '<i class="bi bi-check-lg"></i> Áp dụng';
+                }
+            })
+            .catch(e => {
+                document.getElementById('promoMessage').innerHTML = 
+                    '<span class="text-danger">❌ Lỗi kết nối!</span>';
+                document.getElementById('applyPromoBtn').disabled = false;
+                document.getElementById('applyPromoBtn').innerHTML = '<i class="bi bi-check-lg"></i> Áp dụng';
+            });
+        }
+
+        // Enter để áp dụng mã
+        document.getElementById('promoCodeInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') { e.preventDefault(); applyPromo(); }
+        });
+    </script>
+</section>
+</body>
+</html>

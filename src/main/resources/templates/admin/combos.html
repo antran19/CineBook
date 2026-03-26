@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<!-- B4: Quản lý Combo bắp nước -->
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/admin-layout}">
+<head><title>Quản lý Combo</title></head>
+<body>
+<span layout:fragment="pageTitle"><i class="bi bi-cup-straw"></i> Quản lý Combo bắp nước</span>
+
+<section layout:fragment="adminContent">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <span class="text-secondary" th:text="'Tổng: ' + ${combos.size()} + ' combo'"></span>
+        <button class="btn btn-accent" data-bs-toggle="modal" data-bs-target="#comboModal" onclick="resetComboForm()">
+            <i class="bi bi-plus-circle"></i> Thêm combo mới
+        </button>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-md-4" th:each="combo : ${combos}">
+            <div class="card bg-dark border-secondary h-100" th:classappend="${combo.isActive ? '' : 'opacity-50'}">
+                <div class="card-body">
+                    <div class="d-flex align-items-start gap-3">
+                        <div style="width:60px;height:60px;border-radius:12px;background:linear-gradient(135deg,#E50914,#ff6b35);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                            <i class="bi bi-cup-straw text-white" style="font-size:1.5rem;"></i>
+                        </div>
+                        <div class="flex-grow-1">
+                            <h6 class="mb-1" th:text="${combo.name}">Combo Couple</h6>
+                            <small class="text-secondary d-block mb-2" th:text="${combo.description != null ? combo.description : 'Không có mô tả'}">Mô tả</small>
+                            <span class="text-accent fw-bold" th:text="${#numbers.formatDecimal(combo.price, 0, 'COMMA', 0, 'POINT')} + '₫'">89,000₫</span>
+                            <span class="badge ms-2" th:classappend="${combo.isActive ? 'bg-success' : 'bg-secondary'}"
+                                  th:text="${combo.isActive ? 'Đang bán' : 'Đã ẩn'}">Đang bán</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-footer bg-transparent border-secondary d-flex gap-2">
+                    <button class="btn btn-sm btn-outline-primary flex-fill btn-edit-combo"
+                            th:data-id="${combo.id}" th:data-name="${combo.name}"
+                            th:data-desc="${combo.description}" th:data-price="${combo.price}">
+                        <i class="bi bi-pencil"></i> Sửa
+                    </button>
+                    <form th:action="@{'/admin/combos/toggle/' + ${combo.id}}" method="post" class="flex-fill">
+                        <button type="submit" class="btn btn-sm w-100" th:classappend="${combo.isActive ? 'btn-outline-warning' : 'btn-outline-success'}"
+                                th:text="${combo.isActive ? 'Ẩn' : 'Bật'}">Toggle</button>
+                    </form>
+                    <form th:action="@{'/admin/combos/delete/' + ${combo.id}}" method="post" onsubmit="return confirm('Xóa combo này?')">
+                        <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Thêm/Sửa Combo -->
+    <div class="modal fade" id="comboModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content bg-dark">
+                <form th:action="@{/admin/combos/save}" method="post" enctype="multipart/form-data">
+                    <div class="modal-header border-secondary">
+                        <h5 class="modal-title" id="comboModalTitle"><i class="bi bi-cup-straw"></i> Thêm combo mới</h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <input type="hidden" name="comboId" id="comboId">
+                        <div class="mb-3">
+                            <label class="form-label">Tên combo *</label>
+                            <input type="text" class="form-control bg-dark text-light border-secondary" name="name" id="comboName" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Mô tả</label>
+                            <textarea class="form-control bg-dark text-light border-secondary" name="description" id="comboDesc" rows="2"></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Giá (₫) *</label>
+                            <input type="number" class="form-control bg-dark text-light border-secondary" name="price" id="comboPrice" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Ảnh combo</label>
+                            <input type="file" class="form-control bg-dark text-light border-secondary" name="imageFile" accept="image/*">
+                        </div>
+                    </div>
+                    <div class="modal-footer border-secondary">
+                        <button type="submit" class="btn btn-accent"><i class="bi bi-check-lg"></i> Lưu</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function resetComboForm() {
+            ['comboId','comboName','comboDesc','comboPrice'].forEach(function(id) { document.getElementById(id).value = ''; });
+            document.getElementById('comboModalTitle').innerText = 'Thêm combo mới';
+        }
+        document.addEventListener('DOMContentLoaded', function() {
+            document.querySelectorAll('.btn-edit-combo').forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                    document.getElementById('comboId').value = this.dataset.id;
+                    document.getElementById('comboName').value = this.dataset.name;
+                    document.getElementById('comboDesc').value = this.dataset.desc || '';
+                    document.getElementById('comboPrice').value = this.dataset.price;
+                    document.getElementById('comboModalTitle').innerText = 'Sửa combo: ' + this.dataset.name;
+                    new bootstrap.Modal(document.getElementById('comboModal')).show();
+                });
+            });
+        });
+    </script>
+</section>
+</body>
+</html>

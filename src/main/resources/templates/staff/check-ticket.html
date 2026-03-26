@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<!-- Staff - Trang soát vé (tính năng chính của nhân viên) -->
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/staff-layout}">
+<head><title>Soát vé</title></head>
+<body>
+<span layout:fragment="pageTitle"><i class="bi bi-qr-code-scan"></i> Soát vé</span>
+<section layout:fragment="staffContent">
+    <div class="row g-3">
+        <!-- FORM NHẬP MÃ VÉ -->
+        <div class="col-lg-5">
+            <div class="admin-card">
+                <div class="admin-card-header"><h6>🔍 Tra cứu vé</h6></div>
+                <div class="admin-card-body">
+                    <form th:action="@{/staff/check-ticket}" method="post">
+                        <div class="mb-3">
+                            <label class="form-label">Nhập mã vé (Booking Code)</label>
+                            <input type="text" name="bookingCode" class="form-control form-control-lg"
+                                   placeholder="VD: CB1774203974915" required autofocus
+                                   style="font-size: 1.1rem; letter-spacing: 1px;">
+                        </div>
+                        <button type="submit" class="btn btn-accent btn-lg w-100">
+                            <i class="bi bi-search"></i> Kiểm tra vé
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- KẾT QUẢ TRA CỨU -->
+        <div class="col-lg-7" th:if="${found}">
+            <div class="admin-card">
+                <div class="admin-card-header">
+                    <h6>🎫 Kết quả tra cứu</h6>
+                    <span class="badge fs-6"
+                          th:classappend="${ticketStatus == 'VALID' ? 'bg-success' : (ticketStatus == 'CANCELLED' ? 'bg-danger' : (ticketStatus == 'PENDING' ? 'bg-warning text-dark' : 'bg-info'))}"
+                          th:text="${statusMessage}">Trạng thái</span>
+                </div>
+                <div class="admin-card-body">
+                    <table class="table admin-table mb-3">
+                        <tbody>
+                            <tr><th style="width: 40%;">Mã vé</th>
+                                <td class="fw-bold fs-5" th:text="${booking.bookingCode}">CB123</td></tr>
+                            <tr><th>Khách hàng</th>
+                                <td th:text="${booking.user.fullName}">Nguyễn Văn A</td></tr>
+                            <tr><th>Phim</th>
+                                <td th:text="${booking.showtime.movie.title}">Movie</td></tr>
+                            <tr><th>Suất chiếu</th>
+                                <td th:text="${#temporals.format(booking.showtime.startTime, 'HH:mm - dd/MM/yyyy')}">10:00</td></tr>
+                            <tr><th>Rạp / Phòng</th>
+                                <td th:text="${booking.showtime.screen.cinema.name + ' - ' + booking.showtime.screen.name}">CGV - Phòng 1</td></tr>
+                            <tr><th>Ghế</th>
+                                <td>
+                                    <span th:each="bs : ${booking.bookingSeats}" class="badge bg-dark border me-1 fs-6"
+                                          th:text="${bs.seat.rowName + bs.seat.seatNumber}">A1</span>
+                                </td></tr>
+                            <tr><th>Tổng tiền</th>
+                                <td class="text-accent fw-bold fs-5"
+                                    th:text="${#numbers.formatDecimal(booking.finalAmount, 0, 'COMMA', 0, 'POINT')} + '₫'">150,000₫</td></tr>
+                        </tbody>
+                    </table>
+
+                    <!-- Nút soát vé (chỉ hiện khi vé CONFIRMED) -->
+                    <form th:if="${ticketStatus == 'VALID'}"
+                          th:action="@{/staff/mark-used/{code}(code=${booking.bookingCode})}" method="post">
+                        <button type="submit" class="btn btn-success btn-lg w-100"
+                                onclick="return confirm('Xác nhận soát vé này?')">
+                            <i class="bi bi-check-circle"></i> Đánh dấu đã sử dụng (Cho khách vào)
+                        </button>
+                    </form>
+
+                    <div th:if="${ticketStatus == 'USED'}" class="alert alert-info mb-0">
+                        <i class="bi bi-info-circle"></i> Vé này đã được soát trước đó.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- LỖI -->
+        <div class="col-lg-7" th:if="${error}">
+            <div class="admin-card">
+                <div class="admin-card-body text-center py-5">
+                    <i class="bi bi-x-circle" style="font-size: 3rem; color: #ff6348;"></i>
+                    <h5 class="mt-3" th:text="${error}">Lỗi</h5>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+</body>
+</html>

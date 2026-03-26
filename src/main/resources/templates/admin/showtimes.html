@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<!-- Admin - Quản lý suất chiếu -->
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/admin-layout}">
+<head><title>Quản lý suất chiếu</title></head>
+<body>
+<span layout:fragment="pageTitle">
+    <i class="bi bi-calendar-week"></i> Quản lý suất chiếu
+</span>
+
+<section layout:fragment="adminContent">
+    <div class="row g-3">
+        <!-- FORM THÊM SUẤT CHIẾU -->
+        <div class="col-lg-4">
+            <div class="admin-card">
+                <div class="admin-card-header"><h6>➕ Thêm suất chiếu</h6></div>
+                <div class="admin-card-body">
+                    <form th:action="@{/admin/showtimes/add}" method="post">
+                        <div class="mb-3">
+                            <label class="form-label">Phim *</label>
+                            <select name="movieId" class="form-select" required>
+                                <option value="">-- Chọn phim --</option>
+                                <option th:each="m : ${movies}" th:value="${m.id}" th:text="${m.title}">Phim</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Phòng chiếu *</label>
+                            <select name="screenId" class="form-select" required>
+                                <option value="">-- Chọn phòng --</option>
+                                <option th:each="s : ${screens}" th:value="${s.id}"
+                                        th:text="${s.cinema.name + ' - ' + s.name}">Phòng</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Thời gian chiếu *</label>
+                            <input type="datetime-local" name="startTime" class="form-control" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Giá vé cơ bản (₫) *</label>
+                            <input type="number" name="basePrice" class="form-control" required
+                                   value="75000" min="10000" step="5000">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Định dạng chiếu</label>
+                            <select name="format" class="form-select">
+                                <option value="TWO_D">2D</option>
+                                <option value="THREE_D">3D</option>
+                                <option value="IMAX_2D">IMAX 2D</option>
+                                <option value="IMAX_3D">IMAX 3D</option>
+                                <option value="FOUR_DX">4DX</option>
+                                <option value="SCREENX">ScreenX</option>
+                                <option value="CINE_FOREST">Cine & Forêt</option>
+                                <option value="GOLD_CLASS">Gold Class</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Ngôn ngữ</label>
+                            <select name="language" class="form-select">
+                                <option value="SUBTITLED">Phụ đề Tiếng Việt</option>
+                                <option value="DUBBED">Thuyết minh</option>
+                                <option value="ORIGINAL">Nguyên bản</option>
+                            </select>
+                        </div>
+                        <div class="mb-3 form-check">
+                            <input type="checkbox" class="form-check-input" id="isPreSale" name="isPreSale" value="true">
+                            <label class="form-check-label" for="isPreSale">Đặt trước (Pre-Sale)</label>
+                        </div>
+                        <button type="submit" class="btn btn-accent w-100">
+                            <i class="bi bi-plus-lg"></i> Thêm suất chiếu
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- DANH SÁCH SUẤT CHIẾU -->
+        <div class="col-lg-8">
+            <div class="admin-card">
+                <div class="admin-card-header">
+                    <h6>📋 Danh sách suất chiếu (<span th:text="${#lists.size(showtimes)}">0</span>)</h6>
+                </div>
+                <div class="table-responsive">
+                    <table class="table admin-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Phim</th>
+                                <th>Rạp / Phòng</th>
+                                <th>Thời gian</th>
+                                <th>Định dạng</th>
+                                <th>Giá vé</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="st : ${showtimes}">
+                                <td th:text="${st.id}">1</td>
+                                <td th:text="${st.movie.title}">Phim</td>
+                                <td>
+                                    <span th:text="${st.screen.cinema.name}">Rạp</span>
+                                    <small class="d-block text-secondary" th:text="${st.screen.name}">Phòng</small>
+                                </td>
+                                <td th:text="${#temporals.format(st.startTime, 'HH:mm - dd/MM/yyyy')}">10:00 - 23/03</td>
+                                <td>
+                                    <span class="badge" th:text="${st.formatDisplay}" 
+                                          th:style="'background:' + (${st.format?.name()?.contains('IMAX')} ? '#005baa' : (${st.format?.name() == 'THREE_D'} ? '#8e44ad' : '#E50914'))">2D</span>
+                                    <small class="d-block text-secondary mt-1" th:text="${st.languageDisplay}">Ấ</small>
+                                    <span th:if="${st.isPreSale}" class="badge bg-warning text-dark" style="font-size:0.6em;">Pre-Sale</span>
+                                </td>
+                                <td th:text="${#numbers.formatDecimal(st.basePrice, 0, 'COMMA', 0, 'POINT')} + '₫'">75,000₫</td>
+                                <td>
+                                    <form th:action="@{/admin/showtimes/delete/{id}(id=${st.id})}" method="post"
+                                          onsubmit="return confirm('Xóa suất chiếu này?')">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+</body>
+</html>

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<!-- Trang thanh toán thất bại -->
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/main-layout}">
+<head><title>Thanh toán thất bại</title></head>
+<body>
+<section layout:fragment="content">
+    <div class="container text-center" style="padding-top: 120px; max-width: 600px;">
+        
+        <!-- Icon thất bại -->
+        <div class="mb-4" data-aos="zoom-in">
+            <i class="bi bi-x-circle-fill" style="font-size: 5rem; color: #E50914;"></i>
+        </div>
+
+        <h2 data-aos="fade-up">Thanh toán thất bại</h2>
+        <p class="text-secondary mb-4" data-aos="fade-up">
+            Rất tiếc, giao dịch thanh toán không thành công. 
+            Vui lòng thử lại hoặc chọn phương thức thanh toán khác.
+        </p>
+
+        <!-- Thông tin booking -->
+        <div class="confirm-card mb-4" data-aos="fade-up">
+            <div class="summary-row">
+                <span class="text-secondary">Mã đơn hàng</span>
+                <span class="fw-bold" th:text="${booking.bookingCode}">CB123456</span>
+            </div>
+            <div class="summary-row">
+                <span class="text-secondary">Phim</span>
+                <span th:text="${booking.showtime.movie.title}">Tên phim</span>
+            </div>
+            <div class="summary-row">
+                <span class="text-secondary">Số tiền</span>
+                <span class="text-accent fw-bold" 
+                      th:text="${#numbers.formatDecimal(booking.finalAmount, 0, 'COMMA', 0, 'POINT')} + '₫'">314,000₫</span>
+            </div>
+            <div class="summary-row">
+                <span class="text-secondary">Trạng thái</span>
+                <span class="badge bg-danger">Thất bại</span>
+            </div>
+        </div>
+
+        <!-- Nút hành động -->
+        <div data-aos="fade-up">
+            <a th:href="@{/movies/{id}(id=${booking.showtime.movie.id})}" 
+               class="btn btn-accent btn-lg me-2">
+                <i class="bi bi-arrow-repeat"></i> Đặt vé lại
+            </a>
+            <a href="/" class="btn btn-outline-secondary btn-lg">
+                <i class="bi bi-house"></i> Về trang chủ
+            </a>
+        </div>
+    </div>
+</section>
+</body>
+</html>

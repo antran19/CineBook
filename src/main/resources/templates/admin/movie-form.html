@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<!-- Admin - Form thêm/sửa phim -->
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/admin-layout}">
+<head><title>Thêm/Sửa phim</title></head>
+<body>
+<span layout:fragment="pageTitle">
+    <i class="bi bi-camera-reels"></i> 
+    <span th:text="${movie.id != null ? 'Sửa phim' : 'Thêm phim mới'}">Thêm phim mới</span>
+</span>
+
+<section layout:fragment="adminContent">
+    <div class="admin-card" style="max-width: 800px;">
+        <div class="admin-card-header">
+            <h6 th:text="${movie.id != null ? '✏️ Chỉnh sửa phim' : '➕ Thêm phim mới'}">Thêm phim</h6>
+        </div>
+        <div class="admin-card-body">
+            <form th:action="@{/admin/movies/save}" method="post" enctype="multipart/form-data">
+                <!-- Hidden field: movieId (khi sửa) -->
+                <input type="hidden" name="movieId" th:value="${movie.id}">
+
+                <div class="row g-3">
+                    <!-- Tên phim tiếng Việt -->
+                    <div class="col-md-6">
+                        <label class="form-label">Tên phim (Tiếng Việt) *</label>
+                        <input type="text" name="title" class="form-control" required
+                               th:value="${movie.title}" placeholder="VD: Avengers: Chiến Tranh Vô Cực">
+                    </div>
+                    <!-- Tên phim tiếng Anh -->
+                    <div class="col-md-6">
+                        <label class="form-label">Tên phim (Tiếng Anh)</label>
+                        <input type="text" name="titleEn" class="form-control"
+                               th:value="${movie.titleEn}" placeholder="VD: Avengers: Infinity War">
+                    </div>
+                    <!-- Thời lượng -->
+                    <div class="col-md-4">
+                        <label class="form-label">Thời lượng (phút) *</label>
+                        <input type="number" name="duration" class="form-control" required min="30" max="300"
+                               th:value="${movie.duration}" placeholder="120">
+                    </div>
+                    <!-- Phân loại -->
+                    <div class="col-md-4">
+                        <label class="form-label">Phân loại độ tuổi</label>
+                        <select name="ageRating" class="form-select">
+                            <option th:each="ar : ${ageRatings}" th:value="${ar.name()}" th:text="${ar.name()}"
+                                    th:selected="${movie.ageRating != null && movie.ageRating.name() == ar.name()}">P</option>
+                        </select>
+                    </div>
+                    <!-- Trạng thái -->
+                    <div class="col-md-4">
+                        <label class="form-label">Trạng thái</label>
+                        <select name="status" class="form-select">
+                            <option th:each="s : ${statuses}" th:value="${s.name()}"
+                                    th:text="${s.name() == 'NOW_SHOWING' ? 'Đang chiếu' : (s.name() == 'COMING_SOON' ? 'Sắp chiếu' : 'Hết chiếu')}"
+                                    th:selected="${movie.status != null && movie.status.name() == s.name()}">
+                            </option>
+                        </select>
+                    </div>
+                    <!-- Ngày khởi chiếu -->
+                    <div class="col-md-6">
+                        <label class="form-label">Ngày khởi chiếu</label>
+                        <input type="date" name="releaseDate" class="form-control"
+                               th:value="${movie.releaseDate}">
+                    </div>
+                    <!-- Ngày kết thúc -->
+                    <div class="col-md-6">
+                        <label class="form-label">Ngày kết thúc chiếu</label>
+                        <input type="date" name="endDate" class="form-control"
+                               th:value="${movie.endDate}">
+                    </div>
+                    <!-- Đạo diễn -->
+                    <div class="col-md-6">
+                        <label class="form-label">Đạo diễn</label>
+                        <input type="text" name="director" class="form-control"
+                               th:value="${movie.director}" placeholder="VD: Anthony Russo, Joe Russo">
+                    </div>
+                    <!-- Diễn viên -->
+                    <div class="col-md-6">
+                        <label class="form-label">Diễn viên</label>
+                        <input type="text" name="actors" class="form-control"
+                               th:value="${movie.actors}" placeholder="VD: Robert Downey Jr., Chris Evans">
+                    </div>
+                    <!-- Mô tả -->
+                    <div class="col-12">
+                        <label class="form-label">Mô tả nội dung</label>
+                        <textarea name="description" class="form-control" rows="4"
+                                  th:text="${movie.description}" placeholder="Tóm tắt nội dung phim..."></textarea>
+                    </div>
+                    <!-- Thể loại (Checkbox) -->
+                    <div class="col-12">
+                        <label class="form-label">Thể loại</label>
+                        <div class="d-flex flex-wrap gap-3">
+                            <div th:each="genre : ${genres}" class="form-check">
+                                <input class="form-check-input" type="checkbox" name="genreIds"
+                                       th:value="${genre.id}" th:id="'genre_' + ${genre.id}"
+                                       th:checked="${selectedGenreIds != null && selectedGenreIds.contains(genre.id)}">
+                                <label class="form-check-label" th:for="'genre_' + ${genre.id}" th:text="${genre.name}">
+                                    Hành Động
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Upload Poster -->
+                    <div class="col-12">
+                        <label class="form-label">Poster phim</label>
+                        <input type="file" name="posterFile" class="form-control" accept="image/*">
+                        <div th:if="${movie.poster != null}" class="mt-2">
+                            <small class="text-secondary">Poster hiện tại:</small>
+                            <img th:src="@{'/uploads/' + ${movie.poster}}" style="max-height: 150px; border-radius: 8px; margin-top: 5px; display: block;">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Nút submit -->
+                <div class="d-flex gap-2 mt-4">
+                    <button type="submit" class="btn btn-accent">
+                        <i class="bi bi-check-lg"></i>
+                        <span th:text="${movie.id != null ? 'Cập nhật' : 'Thêm phim'}">Thêm phim</span>
+                    </button>
+                    <a th:href="@{/admin/movies}" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left"></i> Quay lại
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
+</body>
+</html>

@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<!-- BƯỚC 1: Trang chọn ghế - Sơ đồ phòng chiếu + WebSocket Realtime -->
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/main-layout}">
+<head><title>Chọn ghế</title></head>
+<body>
+<section layout:fragment="content">
+    <div class="container py-4">
+
+        <!-- Thông tin suất chiếu -->
+        <div class="booking-movie-info" data-aos="fade-up">
+            <h4 th:text="${showtime.movie.title}">Tên phim</h4>
+            <div class="booking-meta">
+                <span><i class="bi bi-building"></i> <span th:text="${showtime.screen.cinema.name}">Rạp</span></span>
+                <span><i class="bi bi-display"></i> <span th:text="${showtime.screen.name}">Phòng</span></span>
+                <span><i class="bi bi-calendar3"></i> <span th:text="${#temporals.format(showtime.startTime, 'dd/MM/yyyy')}">22/03</span></span>
+                <span><i class="bi bi-clock"></i> <span th:text="${#temporals.format(showtime.startTime, 'HH:mm')}">19:00</span></span>
+                <span class="badge" th:text="${showtime.formatDisplay}" 
+                      th:style="'background:' + (${showtime.format?.name()?.contains('IMAX')} ? '#005baa' : (${showtime.format?.name() == 'THREE_D'} ? '#8e44ad' : (${showtime.format?.name() == 'CINE_FOREST'} ? '#16a085' : '#E50914')))">2D</span>
+                <span class="badge bg-secondary" th:text="${showtime.languageDisplay}">Phụ đề</span>
+            </div>
+            <div th:if="${showtime.isPreSale}" class="mt-2">
+                <span class="badge bg-warning text-dark"><i class="bi bi-calendar-check"></i> ĐẶT TRƯỚC - PRE-SALE</span>
+            </div>
+        </div>
+
+        <!-- Realtime indicator -->
+        <div class="booking-timer" data-aos="fade-up">
+            <div class="d-flex justify-content-between align-items-center w-100">
+                <div>
+                    <i class="bi bi-clock-history"></i>
+                    <span>Thời gian giữ ghế: </span>
+                    <span id="countdown" class="timer-value">10:00</span>
+                </div>
+                <div id="wsStatus" style="font-size: 0.85rem;">
+                    <span class="badge bg-secondary"><i class="bi bi-wifi-off"></i> Đang kết nối...</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Dynamic Pricing Badge -->
+        <div th:if="${pricingInfo != null and pricingInfo.label() != ''}" class="dynamic-pricing-badge" data-aos="fade-up"
+             th:style="'background: linear-gradient(135deg, ' + ${pricingInfo.color()} + '22, ' + ${pricingInfo.color()} + '08); border: 1px solid ' + ${pricingInfo.color()} + '55; border-radius: 12px; padding: 10px 20px; text-align: center; margin-bottom: 16px;'">
+            <span th:text="${pricingInfo.label()}" style="font-weight: 600;"></span>
+            <span class="ms-2" th:style="'color:' + ${pricingInfo.color()}" th:text="${pricingInfo.discount()}"></span>
+            <span class="ms-2 text-secondary small">Giá vé: <span th:text="${#numbers.formatDecimal(dynamicPrice, 0, 'COMMA', 0, 'POINT')} + '₫'" class="text-white fw-bold"></span></span>
+        </div>
+
+        <!-- Sơ đồ màn hình -->
+        <div class="screen-container" data-aos="fade-up">
+            <div class="screen-shape">
+                <span>MÀN HÌNH</span>
+            </div>
+        </div>
+
+        <!-- SƠ ĐỒ GHẾ -->
+        <form id="seatForm" th:action="@{/bookings/select-combo}" method="post">
+            <input type="hidden" name="showtimeId" th:value="${showtime.id}">
+
+            <!-- Truyền dữ liệu ghế qua data attributes -->
+            <div id="seatDataContainer" style="display:none;"
+                 th:data-baseprice="${dynamicPrice}"
+                 th:data-showtimeid="${showtime.id}">
+                <span th:each="seat : ${allSeats}" class="seat-data"
+                      th:data-id="${seat.id}"
+                      th:data-row="${seat.rowName}"
+                      th:data-num="${seat.seatNumber}"
+                      th:data-type="${seat.type.name()}"
+                      th:data-mult="${seat.type.priceMultiplier}"
+                      th:data-booked="${bookedSeatIds.contains(seat.id)}">
+                </span>
+            </div>
+            
+            <div class="seat-map" data-aos="fade-up">
+                <div id="seatMapContainer"></div>
+            </div>
+
+            <!-- Chú thích ghế -->
+            <div class="seat-legend" data-aos="fade-up">
+                <div class="legend-item"><div class="seat-demo available"></div><span>Trống</span></div>
+                <div class="legend-item"><div class="seat-demo selected"></div><span>Đang chọn</span></div>
+                <div class="legend-item"><div class="seat-demo booked"></div><span>Đã đặt</span></div>
+                <div class="legend-item"><div class="seat-demo vip"></div><span>VIP</span></div>
+                <div class="legend-item"><div class="seat-demo couple"></div><span>Ghế đôi</span></div>
+                <div class="legend-item"><div class="seat-demo" style="background: #FF6B35; opacity: 0.7;"></div><span>Người khác đang chọn</span></div>
+            </div>
+
+            <!-- Thông tin đã chọn -->
+            <div class="booking-summary" data-aos="fade-up">
+                <div class="summary-row">
+                    <span>Ghế đã chọn:</span>
+                    <span id="selectedSeatsLabel" class="text-accent">Chưa chọn ghế</span>
+                </div>
+                <div class="summary-row">
+                    <span>Tạm tính:</span>
+                    <span id="totalPriceLabel" class="text-accent fw-bold">0₫</span>
+                </div>
+                <button type="submit" id="btnContinue" class="btn btn-accent btn-lg w-100 mt-3" disabled>
+                    <i class="bi bi-arrow-right-circle"></i> Tiếp tục chọn combo
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- JavaScript chọn ghế + WebSocket Realtime -->
+    <script>
+        // Đọc dữ liệu ghế
+        const seatDataContainer = document.getElementById('seatDataContainer');
+        const basePrice = parseFloat(seatDataContainer.dataset.baseprice);
+        const showtimeId = parseInt(seatDataContainer.dataset.showtimeid);
+        const allSeats = [];
+
+        document.querySelectorAll('.seat-data').forEach(el => {
+            allSeats.push({
+                id: parseInt(el.dataset.id),
+                rowName: el.dataset.row,
+                seatNumber: parseInt(el.dataset.num),
+                type: el.dataset.type,
+                multiplier: parseFloat(el.dataset.mult),
+                isBooked: el.dataset.booked === 'true'
+            });
+        });
+        
+        let selectedSeats = [];
+        let remoteLocked = new Set(); // Ghế bị lock bởi user khác
+
+        // ===== WEBSOCKET =====
+        let ws = null;
+        const wsStatusEl = document.getElementById('wsStatus');
+
+        function connectWebSocket() {
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const wsUrl = protocol + '//' + window.location.host + '/ws/seats';
+            
+            ws = new WebSocket(wsUrl);
+
+            ws.onopen = function() {
+                wsStatusEl.innerHTML = '<span class="badge bg-success"><i class="bi bi-wifi"></i> Realtime</span>';
+                // Join room
+                ws.send(JSON.stringify({ action: 'JOIN', showtimeId: showtimeId }));
+            };
+
+            ws.onmessage = function(event) {
+                const data = JSON.parse(event.data);
+                
+                switch (data.action) {
+                    case 'SEAT_LOCKED':
+                        remoteLocked.add(data.seatId);
+                        updateSeatDisplay(data.seatId, true);
+                        break;
+                    case 'SEAT_UNLOCKED':
+                        remoteLocked.delete(data.seatId);
+                        updateSeatDisplay(data.seatId, false);
+                        break;
+                    case 'LOCKED_SEATS':
+                        // Nhận danh sách ghế đã bị lock khi join
+                        if (data.seatIds && data.seatIds.length > 0) {
+                            data.seatIds.forEach(id => {
+                                remoteLocked.add(id);
+                                updateSeatDisplay(id, true);
+                            });
+                        }
+                        break;
+                }
+            };
+
+            ws.onclose = function() {
+                wsStatusEl.innerHTML = '<span class="badge bg-warning text-dark"><i class="bi bi-wifi-off"></i> Mất kết nối</span>';
+                // Reconnect sau 3s
+                setTimeout(connectWebSocket, 3000);
+            };
+
+            ws.onerror = function() {
+                wsStatusEl.innerHTML = '<span class="badge bg-danger"><i class="bi bi-wifi-off"></i> Lỗi kết nối</span>';
+            };
+        }
+
+        // Cập nhật hiển thị ghế khi nhận websocket
+        function updateSeatDisplay(seatId, locked) {
+            const seatEl = document.querySelector('.seat[data-seat-id="' + seatId + '"]');
+            if (!seatEl) return;
+
+            // Không ảnh hưởng ghế mình đang chọn
+            if (selectedSeats.find(s => s.id === seatId)) return;
+
+            if (locked) {
+                seatEl.className = 'seat remote-locked';
+                seatEl.style.cursor = 'not-allowed';
+                seatEl.title = 'Người khác đang chọn ghế này';
+            } else {
+                const seat = allSeats.find(s => s.id === seatId);
+                if (seat && !seat.isBooked) {
+                    let cls = 'seat ';
+                    cls += seat.type === 'VIP' ? 'vip' : (seat.type === 'COUPLE' ? 'couple' : 'available');
+                    seatEl.className = cls;
+                    seatEl.style.cursor = 'pointer';
+                    seatEl.title = seat.rowName + seat.seatNumber + ' (' + seat.type + ')';
+                }
+            }
+        }
+
+        // Render sơ đồ ghế
+        function renderSeatMap() {
+            const container = document.getElementById('seatMapContainer');
+            container.innerHTML = '';
+            
+            const rows = {};
+            allSeats.forEach(seat => {
+                if (!rows[seat.rowName]) rows[seat.rowName] = [];
+                rows[seat.rowName].push(seat);
+            });
+
+            Object.keys(rows).sort().forEach(rowName => {
+                const rowDiv = document.createElement('div');
+                rowDiv.className = 'seat-row';
+
+                const label = document.createElement('span');
+                label.className = 'row-label';
+                label.textContent = rowName;
+                rowDiv.appendChild(label);
+
+                const seatsDiv = document.createElement('div');
+                seatsDiv.className = 'seats-in-row';
+                
+                rows[rowName].sort((a,b) => a.seatNumber - b.seatNumber).forEach(seat => {
+                    const seatEl = document.createElement('div');
+                    seatEl.setAttribute('data-seat-id', seat.id);
+                    
+                    let seatClass = 'seat ';
+                    if (seat.isBooked) {
+                        seatClass += 'booked';
+                    } else if (remoteLocked.has(seat.id)) {
+                        seatClass += 'remote-locked';
+                    } else if (seat.type === 'VIP') {
+                        seatClass += 'vip';
+                    } else if (seat.type === 'COUPLE') {
+                        seatClass += 'couple';
+                    } else {
+                        seatClass += 'available';
+                    }
+                    
+                    seatEl.className = seatClass;
+                    seatEl.textContent = seat.seatNumber;
+                    seatEl.title = seat.rowName + seat.seatNumber + ' (' + seat.type + ')';
+
+                    if (!seat.isBooked && !remoteLocked.has(seat.id)) {
+                        seatEl.addEventListener('click', () => toggleSeat(seatEl, seat));
+                    } else if (remoteLocked.has(seat.id)) {
+                        seatEl.style.cursor = 'not-allowed';
+                        seatEl.title = 'Người khác đang chọn ghế này';
+                    }
+                    
+                    seatsDiv.appendChild(seatEl);
+                });
+
+                rowDiv.appendChild(seatsDiv);
+                
+                const labelR = document.createElement('span');
+                labelR.className = 'row-label';
+                labelR.textContent = rowName;
+                rowDiv.appendChild(labelR);
+                
+                container.appendChild(rowDiv);
+            });
+        }
+
+        // Click ghế → chọn/bỏ chọn + gửi WebSocket
+        function toggleSeat(el, seat) {
+            // Kiểm tra nếu ghế bị lock bởi user khác
+            if (remoteLocked.has(seat.id)) {
+                if (typeof showNotification === 'function') showNotification('warning', 'Ghế này đang được người khác chọn!');
+                else alert('Ghế này đang được người khác chọn!');
+                return;
+            }
+
+            const idx = selectedSeats.findIndex(s => s.id === seat.id);
+            if (idx > -1) {
+                // Bỏ chọn
+                selectedSeats.splice(idx, 1);
+                el.classList.remove('selected');
+                el.classList.add(seat.type === 'VIP' ? 'vip' : (seat.type === 'COUPLE' ? 'couple' : 'available'));
+                
+                // Gửi DESELECT qua WebSocket
+                if (ws && ws.readyState === WebSocket.OPEN) {
+                    ws.send(JSON.stringify({ action: 'DESELECT', showtimeId: showtimeId, seatId: seat.id }));
+                }
+            } else {
+                if (selectedSeats.length >= 8) {
+                    if (typeof showNotification === 'function') showNotification('warning', 'Tối đa 8 ghế mỗi lần đặt!');
+                    else alert('Tối đa 8 ghế mỗi lần đặt!');
+                    return;
+                }
+                selectedSeats.push(seat);
+                el.classList.remove('available', 'vip', 'couple');
+                el.classList.add('selected');
+                
+                // Gửi SELECT qua WebSocket
+                if (ws && ws.readyState === WebSocket.OPEN) {
+                    ws.send(JSON.stringify({ action: 'SELECT', showtimeId: showtimeId, seatId: seat.id }));
+                }
+            }
+            updateSummary();
+        }
+
+        // Cập nhật thông tin tóm tắt
+        function updateSummary() {
+            const label = document.getElementById('selectedSeatsLabel');
+            const priceLabel = document.getElementById('totalPriceLabel');
+            const btn = document.getElementById('btnContinue');
+            const form = document.getElementById('seatForm');
+
+            form.querySelectorAll('input[name="seatIds"]').forEach(el => el.remove());
+
+            if (selectedSeats.length === 0) {
+                label.textContent = 'Chưa chọn ghế';
+                priceLabel.textContent = '0₫';
+                btn.disabled = true;
+            } else {
+                const seatNames = selectedSeats
+                    .sort((a,b) => a.rowName.localeCompare(b.rowName) || a.seatNumber - b.seatNumber)
+                    .map(s => s.rowName + s.seatNumber)
+                    .join(', ');
+                label.textContent = seatNames;
+
+                let total = 0;
+                selectedSeats.forEach(seat => {
+                    total += basePrice * seat.multiplier;
+                });
+                priceLabel.textContent = new Intl.NumberFormat('vi-VN').format(total) + '₫';
+                btn.disabled = false;
+
+                selectedSeats.forEach(seat => {
+                    const input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = 'seatIds';
+                    input.value = seat.id;
+                    form.appendChild(input);
+                });
+            }
+        }
+
+        // Countdown 10 phút
+        let timeLeft = 600;
+        const countdownEl = document.getElementById('countdown');
+        const timer = setInterval(() => {
+            timeLeft--;
+            const m = Math.floor(timeLeft / 60);
+            const s = timeLeft % 60;
+            countdownEl.textContent = m.toString().padStart(2, '0') + ':' + s.toString().padStart(2, '0');
+            if (timeLeft <= 60) countdownEl.style.color = '#E50914';
+            if (timeLeft <= 0) {
+                clearInterval(timer);
+                if (ws) ws.close();
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({
+                        icon: 'warning', title: 'Hết thời gian!',
+                        text: 'Phiên chọn ghế đã hết hạn. Vui lòng chọn lại.',
+                        background: '#1A1A2E', color: '#fff', confirmButtonColor: '#E50914'
+                    }).then(() => window.history.back());
+                } else {
+                    alert('Hết thời gian! Vui lòng chọn lại.');
+                    window.history.back();
+                }
+            }
+        }, 1000);
+
+        // Khởi tạo
+        renderSeatMap();
+        connectWebSocket();
+
+        // Cleanup khi rời trang
+        window.addEventListener('beforeunload', function() {
+            if (ws) ws.close();
+        });
+    </script>
+
+    <!-- CSS cho ghế bị lock bởi user khác -->
+    <style>
+        .seat.remote-locked {
+            background: #FF6B35 !important;
+            opacity: 0.7;
+            cursor: not-allowed !important;
+            animation: pulse-lock 1.5s infinite;
+        }
+        @keyframes pulse-lock {
+            0%, 100% { opacity: 0.7; }
+            50% { opacity: 0.4; }
+        }
+    </style>
+</section>
+</body>
+</html>

@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<!-- Trang Profile - Thông tin cá nhân + Thẻ thành viên Loyalty -->
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/main-layout}">
+<head>
+    <title>Thông tin cá nhân</title>
+    <style>
+        /* ===== THẺ THÀNH VIÊN (Membership Card) ===== */
+        .membership-card {
+            border-radius: 20px;
+            padding: 30px;
+            color: white;
+            position: relative;
+            overflow: hidden;
+            min-height: 220px;
+        }
+        /* Gradient theo từng hạng */
+        .tier-BRONZE  { background: linear-gradient(135deg, #8B6914, #CD853F, #A0785A); }
+        .tier-SILVER  { background: linear-gradient(135deg, #6B7B8D, #A8B8C8, #8899AA); }
+        .tier-GOLD    { background: linear-gradient(135deg, #B8860B, #FFD700, #DAA520); }
+        .tier-DIAMOND { background: linear-gradient(135deg, #1a1a2e, #4a69bd, #6c5ce7, #a29bfe); }
+
+        /* Hiệu ứng lấp lánh trên thẻ */
+        .membership-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 60%);
+            animation: shimmer 4s ease-in-out infinite;
+        }
+        @keyframes shimmer {
+            0%, 100% { transform: rotate(0deg); }
+            50% { transform: rotate(180deg); }
+        }
+
+        /* Logo CineBook trên thẻ */
+        .card-brand {
+            font-size: 1.5rem;
+            font-weight: 700;
+            letter-spacing: 2px;
+            opacity: 0.9;
+        }
+
+        /* Tên hạng thành viên */
+        .card-tier {
+            font-size: 1.1rem;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            font-weight: 600;
+            opacity: 0.8;
+        }
+
+        /* Điểm trên thẻ */
+        .card-points {
+            font-size: 2.5rem;
+            font-weight: 800;
+        }
+
+        /* Tên chủ thẻ */
+        .card-name {
+            font-size: 1.2rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-top: 15px;
+        }
+
+        /* Icon hạng */
+        .tier-icon { font-size: 2.5rem; }
+
+        /* ===== THANH TIẾN TRÌNH LÊN HẠNG ===== */
+        .progress-section {
+            background: rgba(255,255,255,0.05);
+            border-radius: 15px;
+            padding: 25px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .progress-bar-custom {
+            height: 12px;
+            border-radius: 6px;
+            background: rgba(255,255,255,0.1);
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            border-radius: 6px;
+            transition: width 1s ease;
+        }
+        .fill-BRONZE  { background: linear-gradient(90deg, #CD853F, #DAA520); }
+        .fill-SILVER  { background: linear-gradient(90deg, #A8B8C8, #C0D0E0); }
+        .fill-GOLD    { background: linear-gradient(90deg, #FFD700, #FFA500); }
+        .fill-DIAMOND { background: linear-gradient(90deg, #6c5ce7, #a29bfe); }
+
+        /* ===== STAT CARDS ===== */
+        .profile-stat {
+            background: rgba(255,255,255,0.05);
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .profile-stat .stat-number {
+            font-size: 1.8rem;
+            font-weight: 700;
+        }
+
+        /* ===== BẢNG QUYỀN LỢI ===== */
+        .benefit-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+        .benefit-active {
+            background: rgba(46, 213, 115, 0.2);
+            color: #2ed573;
+            border: 1px solid rgba(46, 213, 115, 0.3);
+        }
+        .benefit-locked {
+            background: rgba(255,255,255,0.05);
+            color: #666;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+    </style>
+</head>
+<body>
+<section layout:fragment="content">
+<div class="container py-4">
+
+    <div class="row g-4">
+        <!-- ====== CỘT TRÁI: THẺ THÀNH VIÊN ====== -->
+        <div class="col-lg-5">
+
+            <!-- Thẻ thành viên (Membership Card) -->
+            <div th:class="'membership-card tier-' + ${user.membershipTier.name()}">
+                <div class="d-flex justify-content-between align-items-start" style="position: relative; z-index: 1;">
+                    <div>
+                        <div class="card-brand">🎬 CINEBOOK</div>
+                        <div class="card-tier" th:text="${user.membershipTier.getDisplayName()} + ' MEMBER'">BRONZE MEMBER</div>
+                    </div>
+                    <div class="tier-icon">
+                        <span th:switch="${user.membershipTier.name()}">
+                            <span th:case="'BRONZE'">🥉</span>
+                            <span th:case="'SILVER'">🥈</span>
+                            <span th:case="'GOLD'">🥇</span>
+                            <span th:case="'DIAMOND'">💎</span>
+                        </span>
+                    </div>
+                </div>
+                <div style="position: relative; z-index: 1; margin-top: 20px;">
+                    <div class="card-points">
+                        <span th:text="${#numbers.formatDecimal(user.loyaltyPoints, 0, 'COMMA', 0, 'POINT')}">0</span>
+                        <small style="font-size: 0.4em; opacity: 0.7;">điểm</small>
+                    </div>
+                    <div class="card-name" th:text="${user.fullName}">NGUYỄN VĂN A</div>
+                </div>
+            </div>
+
+            <!-- Tiến trình lên hạng -->
+            <div class="progress-section mt-3">
+                <div th:if="${nextTier != null}">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span th:text="${user.membershipTier.getDisplayName()}" class="fw-bold">Đồng</span>
+                        <span th:text="${nextTier.getDisplayName()}" class="fw-bold" style="opacity: 0.5;">Bạc</span>
+                    </div>
+                    <div class="progress-bar-custom">
+                        <div th:class="'progress-fill fill-' + ${user.membershipTier.name()}"
+                             th:style="'width:' + ${progressPercent} + '%'"></div>
+                    </div>
+                    <small class="text-secondary mt-2 d-block">
+                        Cần thêm <strong th:text="${pointsToNext}" class="text-warning">500</strong> điểm để lên hạng
+                        <strong th:text="${nextTier.getDisplayName()}" class="text-warning">Bạc</strong>
+                    </small>
+                </div>
+                <div th:unless="${nextTier != null}" class="text-center">
+                    <span class="text-success fw-bold">💎 Bạn đã đạt hạng cao nhất!</span>
+                </div>
+            </div>
+
+            <!-- Stat cards -->
+            <div class="row g-3 mt-2">
+                <div class="col-4">
+                    <div class="profile-stat">
+                        <div class="stat-number text-warning" th:text="${user.loyaltyPoints}">0</div>
+                        <small class="text-secondary">Điểm hiện có</small>
+                    </div>
+                </div>
+                <div class="col-4">
+                    <div class="profile-stat">
+                        <div class="stat-number text-info" th:text="${totalBookings}">0</div>
+                        <small class="text-secondary">Lần đặt vé</small>
+                    </div>
+                </div>
+                <div class="col-4">
+                    <div class="profile-stat">
+                        <div class="stat-number text-success" th:text="${user.membershipTier.getDiscountPercent()} + '%'">0%</div>
+                        <small class="text-secondary">Giảm giá</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ====== CỘT PHẢI: QUYỀN LỢI + LỊCH SỬ ====== -->
+        <div class="col-lg-7">
+
+            <!-- Bảng quyền lợi -->
+            <div class="card bg-dark border-secondary mb-4">
+                <div class="card-header bg-transparent border-secondary">
+                    <h5 class="mb-0"><i class="bi bi-star"></i> Quyền lợi thành viên</h5>
+                </div>
+                <div class="card-body">
+                    <table class="table table-dark table-borderless mb-0">
+                        <thead><tr><th>Quyền lợi</th><th>Đồng</th><th>Bạc</th><th>Vàng</th><th>Kim Cương</th></tr></thead>
+                        <tbody>
+                            <tr>
+                                <td>Giảm giá vé</td>
+                                <td><span class="benefit-badge benefit-locked">0%</span></td>
+                                <td><span class="benefit-badge" th:classappend="${user.membershipTier.ordinal() >= 1 ? 'benefit-active' : 'benefit-locked'}">5%</span></td>
+                                <td><span class="benefit-badge" th:classappend="${user.membershipTier.ordinal() >= 2 ? 'benefit-active' : 'benefit-locked'}">10%</span></td>
+                                <td><span class="benefit-badge" th:classappend="${user.membershipTier.ordinal() >= 3 ? 'benefit-active' : 'benefit-locked'}">15%</span></td>
+                            </tr>
+                            <tr>
+                                <td>Tích điểm</td>
+                                <td colspan="4"><span class="benefit-badge benefit-active">✅ 1.000₫ = 1 điểm (tất cả hạng)</span></td>
+                            </tr>
+                            <tr>
+                                <td>Ưu tiên ghế VIP</td>
+                                <td><span class="benefit-badge benefit-locked">❌</span></td>
+                                <td><span class="benefit-badge benefit-locked">❌</span></td>
+                                <td><span class="benefit-badge" th:classappend="${user.membershipTier.ordinal() >= 2 ? 'benefit-active' : 'benefit-locked'}">✅</span></td>
+                                <td><span class="benefit-badge" th:classappend="${user.membershipTier.ordinal() >= 3 ? 'benefit-active' : 'benefit-locked'}">✅</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Thông tin cá nhân -->
+            <div class="card bg-dark border-secondary mb-4">
+                <div class="card-header bg-transparent border-secondary d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="bi bi-person"></i> Thông tin cá nhân</h5>
+                    <a th:href="@{/profile/edit}" class="btn btn-sm btn-outline-warning">
+                        <i class="bi bi-pencil"></i> Chỉnh sửa
+                    </a>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="text-secondary small">Họ tên</label>
+                            <p class="fw-bold text-light mb-2" th:text="${user.fullName ?: 'Chưa cập nhật'}">Nguyễn Văn A</p>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="text-secondary small">Email</label>
+                            <p class="fw-bold text-light mb-2" th:text="${user.email ?: 'Chưa cập nhật'}">email@gmail.com</p>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="text-secondary small">Số điện thoại</label>
+                            <p class="fw-bold text-light mb-2" th:text="${user.phone ?: 'Chưa cập nhật'}">0123456789</p>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="text-secondary small">Tổng chi tiêu</label>
+                            <p class="fw-bold text-success mb-2" th:text="${#numbers.formatDecimal(totalSpent, 0, 'COMMA', 0, 'POINT')} + '₫'">0₫</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Lịch sử đặt vé gần đây -->
+            <div class="card bg-dark border-secondary">
+                <div class="card-header bg-transparent border-secondary d-flex justify-content-between">
+                    <h5 class="mb-0"><i class="bi bi-clock-history"></i> Lịch sử đặt vé</h5>
+                    <a th:href="@{/bookings/history}" class="btn btn-sm btn-outline-light">Xem tất cả</a>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-dark mb-0">
+                            <thead><tr><th>Mã vé</th><th>Phim</th><th>Tiền</th><th>Điểm</th><th>Trạng thái</th></tr></thead>
+                            <tbody>
+                                <tr th:each="b : ${bookings}" th:if="${#lists.size(bookings) <= 5 || bStat.index < 5}">
+                                    <td class="fw-bold small" th:text="${b.bookingCode}">CB123</td>
+                                    <td th:text="${b.showtime.movie.title}">Phim</td>
+                                    <td th:text="${#numbers.formatDecimal(b.finalAmount, 0, 'COMMA', 0, 'POINT')} + '₫'">150,000₫</td>
+                                    <td class="text-warning">
+                                        <span th:if="${b.paymentStatus.name() == 'PAID'}" th:text="'+' + ${b.finalAmount.longValue() / 1000}">+150</span>
+                                        <span th:unless="${b.paymentStatus.name() == 'PAID'}">-</span>
+                                    </td>
+                                    <td>
+                                        <span class="badge"
+                                              th:classappend="${b.status.name() == 'CONFIRMED' ? 'bg-success' : (b.status.name() == 'USED' ? 'bg-info' : 'bg-secondary')}"
+                                              th:text="${b.status.name()}">CONFIRMED</span>
+                                    </td>
+                                </tr>
+                                <tr th:if="${#lists.isEmpty(bookings)}">
+                                    <td colspan="5" class="text-center text-secondary py-3">Chưa có lịch sử đặt vé</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</section>
+</body>
+</html>

@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<!-- B3: Quản lý Khuyến mãi -->
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/admin-layout}">
+<head><title>Quản lý Khuyến mãi</title></head>
+<body>
+<span layout:fragment="pageTitle"><i class="bi bi-tag"></i> Quản lý Khuyến mãi</span>
+
+<section layout:fragment="adminContent">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <span class="text-secondary" th:text="'Tổng: ' + ${promotions.size()} + ' mã'"></span>
+        <button class="btn btn-accent" data-bs-toggle="modal" data-bs-target="#promoModal" onclick="resetPromoForm()">
+            <i class="bi bi-plus-circle"></i> Thêm mã mới
+        </button>
+    </div>
+
+    <div class="admin-table-card">
+        <table class="table table-dark table-hover mb-0">
+            <thead><tr><th>Mã</th><th>Tên</th><th>Giảm</th><th>Tối đa</th><th>Thời hạn</th><th>Sử dụng</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+            <tbody>
+                <tr th:each="p : ${promotions}">
+                    <td><code class="text-warning" th:text="${p.code}">SALE20</code></td>
+                    <td th:text="${p.name}">Giảm 20%</td>
+                    <td><span class="badge bg-success" th:text="${p.discountPercent} + '%'">20%</span></td>
+                    <td th:text="${p.maxDiscount != null ? #numbers.formatDecimal(p.maxDiscount, 0, 'COMMA', 0, 'POINT') + '₫' : '∞'}">50,000₫</td>
+                    <td>
+                        <small th:text="${#temporals.format(p.startDate, 'dd/MM')} + ' → ' + ${#temporals.format(p.endDate, 'dd/MM/yyyy')}">01/01 → 31/12</small>
+                    </td>
+                    <td>
+                        <span th:text="${p.usedCount + '/' + (p.usageLimit ?: '∞')}">0/100</span>
+                    </td>
+                    <td>
+                        <span th:if="${p.valid}" class="badge bg-success">Còn hiệu lực</span>
+                        <span th:unless="${p.valid}" class="badge bg-secondary">Hết hạn</span>
+                    </td>
+                    <td>
+                        <form th:action="@{'/admin/promotions/toggle/' + ${p.id}}" method="post" style="display:inline;">
+                            <button type="submit" class="btn btn-sm" th:classappend="${p.isActive ? 'btn-outline-warning' : 'btn-outline-success'}"
+                                    th:text="${p.isActive ? 'Tắt' : 'Bật'}">Toggle</button>
+                        </form>
+                        <form th:action="@{'/admin/promotions/delete/' + ${p.id}}" method="post" style="display:inline;"
+                              onsubmit="return confirm('Xóa mã này?')">
+                            <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                        </form>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Modal Thêm/Sửa Khuyến mãi -->
+    <div class="modal fade" id="promoModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content bg-dark">
+                <form th:action="@{/admin/promotions/save}" method="post">
+                    <div class="modal-header border-secondary">
+                        <h5 class="modal-title"><i class="bi bi-tag"></i> Thêm mã khuyến mãi</h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <input type="hidden" name="promotionId" id="promoId">
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Mã code *</label>
+                                <input type="text" class="form-control bg-dark text-light border-secondary" name="code" id="promoCode" required placeholder="VD: SALE20" style="text-transform:uppercase;">
+                            </div>
+                            <div class="col-md-8 mb-3">
+                                <label class="form-label">Tên khuyến mãi *</label>
+                                <input type="text" class="form-control bg-dark text-light border-secondary" name="name" id="promoName" required>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Mô tả</label>
+                            <textarea class="form-control bg-dark text-light border-secondary" name="description" id="promoDesc" rows="2"></textarea>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">% Giảm giá *</label>
+                                <input type="number" step="0.01" class="form-control bg-dark text-light border-secondary" name="discountPercent" id="promoPercent" required>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Giảm tối đa (₫)</label>
+                                <input type="number" class="form-control bg-dark text-light border-secondary" name="maxDiscount" id="promoMaxDiscount">
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Số lần dùng tối đa</label>
+                                <input type="number" class="form-control bg-dark text-light border-secondary" name="usageLimit" id="promoLimit" placeholder="Để trống = không giới hạn">
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Ngày bắt đầu *</label>
+                                <input type="date" class="form-control bg-dark text-light border-secondary" name="startDate" id="promoStart" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Ngày kết thúc *</label>
+                                <input type="date" class="form-control bg-dark text-light border-secondary" name="endDate" id="promoEnd" required>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-secondary">
+                        <button type="submit" class="btn btn-accent"><i class="bi bi-check-lg"></i> Lưu</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function resetPromoForm() {
+            ['promoId','promoCode','promoName','promoDesc','promoPercent','promoMaxDiscount','promoLimit','promoStart','promoEnd']
+                .forEach(id => document.getElementById(id).value = '');
+        }
+    </script>
+</section>
+</body>
+</html>

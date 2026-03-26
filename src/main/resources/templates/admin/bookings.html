@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<!-- Admin - Quản lý đơn đặt vé -->
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/admin-layout}">
+<head><title>Quản lý đơn đặt vé</title></head>
+<body>
+<span layout:fragment="pageTitle">
+    <i class="bi bi-ticket-perforated"></i> Quản lý đơn đặt vé
+</span>
+
+<section layout:fragment="adminContent">
+    <div class="admin-card">
+        <div class="admin-card-header">
+            <h6>📋 Tất cả đơn đặt vé (<span th:text="${#lists.size(bookings)}">0</span>)</h6>
+        </div>
+        <div class="table-responsive">
+            <table class="table admin-table">
+                <thead>
+                    <tr>
+                        <th>Mã vé</th>
+                        <th>Khách hàng</th>
+                        <th>Phim</th>
+                        <th>Suất chiếu</th>
+                        <th>Ghế</th>
+                        <th>Tổng tiền</th>
+                        <th>Thanh toán</th>
+                        <th>Trạng thái</th>
+                        <th>Thời gian đặt</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="b : ${bookings}">
+                        <td class="fw-bold" th:text="${b.bookingCode}">CB123</td>
+                        <td>
+                            <span th:text="${b.user.fullName}">User</span>
+                            <small class="d-block text-secondary" th:text="${b.user.username}">username</small>
+                        </td>
+                        <td th:text="${b.showtime.movie.title}">Phim</td>
+                        <td th:text="${#temporals.format(b.showtime.startTime, 'HH:mm - dd/MM')}">10:00</td>
+                        <td>
+                            <span th:each="bs : ${b.bookingSeats}" class="badge bg-dark border me-1"
+                                  th:text="${bs.seat.rowName + bs.seat.seatNumber}">A1</span>
+                        </td>
+                        <td class="text-accent fw-bold" 
+                            th:text="${#numbers.formatDecimal(b.finalAmount, 0, 'COMMA', 0, 'POINT')} + '₫'">150,000₫</td>
+                        <td>
+                            <span class="badge"
+                                  th:classappend="${b.paymentMethod != null ? (b.paymentMethod.name() == 'VNPAY' ? 'bg-primary' : 'bg-info') : 'bg-secondary'}"
+                                  th:text="${b.paymentMethod != null ? b.paymentMethod.name() : 'N/A'}">VNPAY</span>
+                        </td>
+                        <td>
+                            <span class="badge"
+                                  th:classappend="${b.status.name() == 'CONFIRMED' ? 'bg-success' : (b.status.name() == 'PENDING' ? 'bg-warning text-dark' : 'bg-danger')}"
+                                  th:text="${b.status.name()}">CONFIRMED</span>
+                        </td>
+                        <td th:text="${b.createdAt != null ? #temporals.format(b.createdAt, 'HH:mm dd/MM/yyyy') : '-'}">01:00 23/03</td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(bookings)}">
+                        <td colspan="9" class="text-center text-secondary py-4">Chưa có đơn đặt vé nào</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+</body>
+</html>

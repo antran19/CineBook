@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/manager-layout}">
+<head><title>Đơn đặt vé</title></head>
+<body>
+<span layout:fragment="pageTitle"><i class="bi bi-ticket-perforated"></i> Đơn đặt vé rạp</span>
+<section layout:fragment="managerContent">
+    <div class="admin-card">
+        <div class="admin-card-header">
+            <h6>📋 Đơn vé tại rạp (<span th:text="${#lists.size(bookings)}">0</span>)</h6>
+        </div>
+        <div class="table-responsive">
+            <table class="table admin-table">
+                <thead>
+                    <tr><th>Mã vé</th><th>Khách</th><th>Phim</th><th>Ghế</th><th>Tổng tiền</th><th>Trạng thái</th><th>Thời gian</th></tr>
+                </thead>
+                <tbody>
+                    <tr th:each="b : ${bookings}">
+                        <td class="fw-bold" th:text="${b.bookingCode}">CB123</td>
+                        <td th:text="${b.user.fullName}">Name</td>
+                        <td th:text="${b.showtime.movie.title}">Movie</td>
+                        <td>
+                            <span th:each="bs : ${b.bookingSeats}" class="badge bg-dark border me-1"
+                                  th:text="${bs.seat.rowName + bs.seat.seatNumber}">A1</span>
+                        </td>
+                        <td class="text-accent" th:text="${#numbers.formatDecimal(b.finalAmount, 0, 'COMMA', 0, 'POINT')} + '₫'">150,000₫</td>
+                        <td>
+                            <span class="badge"
+                                  th:classappend="${b.status.name() == 'CONFIRMED' ? 'bg-success' : (b.status.name() == 'USED' ? 'bg-info' : (b.status.name() == 'PENDING' ? 'bg-warning text-dark' : 'bg-danger'))}"
+                                  th:text="${b.status.name()}">CONFIRMED</span>
+                        </td>
+                        <td th:text="${b.createdAt != null ? #temporals.format(b.createdAt, 'HH:mm dd/MM') : '-'}">01:00 23/03</td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(bookings)}">
+                        <td colspan="7" class="text-center text-secondary py-4">Chưa có đơn đặt vé</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+</body>
+</html>

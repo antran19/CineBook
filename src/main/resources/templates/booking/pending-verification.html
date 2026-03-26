@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<!-- Trang thông báo: Đang chờ Admin/Staff xác nhận đã nhận tiền chuyển khoản -->
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/main-layout}">
+<head><title>Chờ xác nhận thanh toán</title></head>
+<body>
+<section layout:fragment="content">
+    <div class="container" style="padding-top: 100px; max-width: 600px;">
+
+        <!-- Icon + Tiêu đề -->
+        <div class="text-center mb-4" data-aos="fade-up">
+            <div style="width:100px;height:100px;background:rgba(255,193,7,0.1);border-radius:50%;display:inline-flex;align-items:center;justify-content:center;margin-bottom:20px;border:2px solid rgba(255,193,7,0.3);">
+                <i class="bi bi-hourglass-split" style="font-size:3rem;color:#FFC107;animation:pulse 2s ease-in-out infinite;"></i>
+            </div>
+            <h3 style="color:#FFC107;">Đang chờ xác nhận thanh toán</h3>
+            <p class="text-secondary">Chúng tôi đã nhận được yêu cầu thanh toán của bạn.<br>
+                Nhân viên sẽ kiểm tra và xác nhận trong <strong style="color:#fff;">vòng 5 phút</strong>.</p>
+        </div>
+
+        <!-- Thông tin đơn hàng -->
+        <div class="confirm-card mb-4" data-aos="fade-up" style="border: 1px solid rgba(255,193,7,0.2);">
+            <div class="confirm-section">
+                <h5><i class="bi bi-receipt text-warning"></i> Thông tin đơn hàng</h5>
+                <table class="confirm-table">
+                    <tr>
+                        <td>Mã đơn</td>
+                        <td class="fw-bold text-warning" th:text="${booking.bookingCode}">CB123...</td>
+                    </tr>
+                    <tr>
+                        <td>Phim</td>
+                        <td class="fw-bold" th:text="${booking.showtime.movie.title}">Tên phim</td>
+                    </tr>
+                    <tr>
+                        <td>Suất chiếu</td>
+                        <td>
+                            <span th:text="${#temporals.format(booking.showtime.startTime, 'HH:mm')}">19:00</span>
+                            - <span th:text="${#temporals.format(booking.showtime.startTime, 'dd/MM/yyyy')}">25/03</span>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>Số tiền</td>
+                        <td class="fw-bold text-accent" style="font-size:1.1rem;"
+                            th:text="${#numbers.formatDecimal(booking.finalAmount, 0, 'COMMA', 0, 'POINT')} + '₫'">298,300₫</td>
+                    </tr>
+                    <tr>
+                        <td>Trạng thái</td>
+                        <td>
+                            <span class="badge" style="background:rgba(255,193,7,0.2);color:#FFC107;padding:6px 12px;border-radius:20px;">
+                                <i class="bi bi-clock-history"></i> Chờ xác nhận
+                            </span>
+                        </td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+
+        <!-- Hướng dẫn -->
+        <div class="confirm-card mb-4" data-aos="fade-up" style="border: 1px solid rgba(255,255,255,0.06);">
+            <div class="confirm-section">
+                <h5><i class="bi bi-info-circle text-info"></i> Lưu ý</h5>
+                <ul style="color:#8892B0;list-style:none;padding:0;margin:0;">
+                    <li style="padding:6px 0;"><i class="bi bi-check2 text-success me-2"></i> Nếu bạn đã chuyển khoản đúng số tiền và nội dung, vé sẽ được xác nhận trong vài phút.</li>
+                    <li style="padding:6px 0;"><i class="bi bi-check2 text-success me-2"></i> Bạn sẽ nhận được <strong style="color:#fff;">email xác nhận</strong> kèm QR Code vé điện tử ngay sau khi thanh toán được duyệt.</li>
+                    <li style="padding:6px 0;"><i class="bi bi-check2 text-success me-2"></i> Bạn có thể kiểm tra trạng thái đơn hàng tại <a href="/bookings/history" style="color:#E50914;">Lịch sử đặt vé</a>.</li>
+                    <li style="padding:6px 0;"><i class="bi bi-telephone text-warning me-2"></i> Nếu chờ quá 10 phút, vui lòng liên hệ Hotline: <strong style="color:#fff;">1900 6017</strong></li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Nút hành động -->
+        <div class="text-center" data-aos="fade-up">
+            <a href="/bookings/history" class="btn btn-accent btn-lg w-100 mb-2">
+                <i class="bi bi-clock-history"></i> Xem lịch sử đặt vé
+            </a>
+            <a href="/" class="btn btn-outline-secondary w-100">
+                <i class="bi bi-house"></i> Về trang chủ
+            </a>
+        </div>
+    </div>
+
+    <style>
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.1); opacity: 0.7; }
+        }
+    </style>
+</section>
+</body>
+</html>

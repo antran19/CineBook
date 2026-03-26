@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<!-- B5: Nhật ký hệ thống (Audit Log) -->
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/admin-layout}">
+<head><title>Nhật ký hệ thống</title></head>
+<body>
+<span layout:fragment="pageTitle"><i class="bi bi-journal-text"></i> Nhật ký hệ thống</span>
+
+<section layout:fragment="adminContent">
+    <div class="admin-table-card">
+        <table class="table table-dark table-hover mb-0">
+            <thead>
+                <tr>
+                    <th width="160">Thời gian</th>
+                    <th width="100">Hành động</th>
+                    <th width="100">Đối tượng</th>
+                    <th>Chi tiết</th>
+                    <th width="120">Người thực hiện</th>
+                    <th width="120">IP</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="log : ${logs}">
+                    <td>
+                        <small th:text="${#temporals.format(log.createdAt, 'dd/MM/yyyy HH:mm:ss')}">01/01/2026 12:00</small>
+                    </td>
+                    <td>
+                        <span class="badge"
+                              th:classappend="${log.action == 'CREATE' ? 'bg-success' :
+                                               log.action == 'UPDATE' ? 'bg-primary' :
+                                               log.action == 'DELETE' ? 'bg-danger' :
+                                               log.action == 'LOCK' ? 'bg-warning text-dark' :
+                                               log.action == 'UNLOCK' ? 'bg-info text-dark' : 'bg-secondary'}"
+                              th:text="${log.action}">CREATE</span>
+                    </td>
+                    <td><span class="text-secondary" th:text="${log.entity}">Movie</span></td>
+                    <td th:text="${log.details}">Chi tiết...</td>
+                    <td>
+                        <i class="bi bi-person-circle"></i>
+                        <span th:text="${log.username}">admin</span>
+                    </td>
+                    <td><code th:text="${log.ipAddress}">127.0.0.1</code></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Phân trang -->
+    <div class="d-flex justify-content-center mt-3 gap-2" th:if="${logs.totalPages > 1}">
+        <a th:href="@{/admin/audit-logs(page=${currentPage - 1})}"
+           class="btn btn-sm btn-outline-secondary" th:classappend="${currentPage == 0 ? 'disabled' : ''}">
+            <i class="bi bi-chevron-left"></i> Trước
+        </a>
+        <span class="btn btn-sm btn-outline-secondary disabled" th:text="'Trang ' + (${currentPage + 1}) + '/' + ${logs.totalPages}">1/5</span>
+        <a th:href="@{/admin/audit-logs(page=${currentPage + 1})}"
+           class="btn btn-sm btn-outline-secondary" th:classappend="${currentPage + 1 >= logs.totalPages ? 'disabled' : ''}">
+            Sau <i class="bi bi-chevron-right"></i>
+        </a>
+    </div>
+
+    <div th:if="${logs.isEmpty()}" class="text-center text-secondary py-5">
+        <i class="bi bi-journal-x" style="font-size:3rem;"></i>
+        <p class="mt-2">Chưa có nhật ký nào</p>
+    </div>
+</section>
+</body>
+</html>

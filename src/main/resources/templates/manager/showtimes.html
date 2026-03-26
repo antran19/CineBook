@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/manager-layout}">
+<head><title>Suất chiếu</title></head>
+<body>
+<span layout:fragment="pageTitle"><i class="bi bi-calendar-week"></i> Suất chiếu rạp</span>
+<section layout:fragment="managerContent">
+    <div class="row g-3">
+        <div class="col-lg-4">
+            <div class="admin-card">
+                <div class="admin-card-header"><h6>➕ Thêm suất chiếu</h6></div>
+                <div class="admin-card-body">
+                    <form th:action="@{/manager/showtimes/add}" method="post">
+                        <div class="mb-3">
+                            <label class="form-label">Phim *</label>
+                            <select name="movieId" class="form-select" required>
+                                <option value="">-- Chọn phim --</option>
+                                <option th:each="m : ${movies}" th:value="${m.id}" th:text="${m.title}"></option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Phòng chiếu *</label>
+                            <select name="screenId" class="form-select" required>
+                                <option value="">-- Chọn phòng --</option>
+                                <option th:each="s : ${screens}" th:value="${s.id}" th:text="${s.name}"></option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Thời gian *</label>
+                            <input type="datetime-local" name="startTime" class="form-control" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Giá vé (₫) *</label>
+                            <input type="number" name="basePrice" class="form-control" value="75000" min="10000" step="5000" required>
+                        </div>
+                        <button type="submit" class="btn btn-accent w-100"><i class="bi bi-plus-lg"></i> Thêm</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-8">
+            <div class="admin-card">
+                <div class="admin-card-header"><h6>📋 Suất chiếu rạp (<span th:text="${#lists.size(showtimes)}">0</span>)</h6></div>
+                <div class="table-responsive">
+                    <table class="table admin-table">
+                        <thead><tr><th>Phim</th><th>Phòng</th><th>Thời gian</th><th>Giá vé</th></tr></thead>
+                        <tbody>
+                            <tr th:each="st : ${showtimes}">
+                                <td th:text="${st.movie.title}">Phim</td>
+                                <td th:text="${st.screen.name}">Phòng</td>
+                                <td th:text="${#temporals.format(st.startTime, 'HH:mm - dd/MM/yyyy')}">10:00</td>
+                                <td th:text="${#numbers.formatDecimal(st.basePrice, 0, 'COMMA', 0, 'POINT')} + '₫'">75,000₫</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+</body>
+</html>
