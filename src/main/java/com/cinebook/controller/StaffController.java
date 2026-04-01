@@ -9,6 +9,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -31,11 +32,44 @@ public class StaffController {
     }
 
     /**
-     * Trang quét QR check-in
+     * Dashboard dành cho nhân viên
+     */
+    @GetMapping({"", "/", "/dashboard"})
+    public String dashboard(Model model) {
+        long totalBookings = bookingRepository.count();
+        model.addAttribute("totalBookings", totalBookings);
+        return "staff/dashboard";
+    }
+
+    /**
+     * Trang soát vé thống nhất (QR + nhập mã thủ công)
      */
     @GetMapping("/check-in")
     public String checkInPage() {
         return "staff/check-in";
+    }
+
+    /**
+     * Redirect cũ → trang soát vé mới
+     */
+    @GetMapping("/check-ticket")
+    public String checkTicketRedirect() {
+        return "redirect:/staff/check-in";
+    }
+
+    /**
+     * Đánh dấu vé đã sử dụng
+     */
+    @PostMapping("/mark-used/{code}")
+    public String markTicketUsed(@PathVariable String code, RedirectAttributes redirectAttributes) {
+        Booking booking = bookingRepository.findByBookingCode(code).orElse(null);
+        if (booking != null && booking.getStatus() == BookingStatus.CONFIRMED) {
+            booking.setStatus(BookingStatus.USED);
+            bookingRepository.save(booking);
+            log.info("Ticket {} marked as used by staff.", code);
+        }
+        
+        return "redirect:/staff/check-in";
     }
 
     /**

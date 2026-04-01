@@ -20,7 +20,7 @@
 
     <!-- ===== D2: HERO BANNER SLIDER ===== -->
     <div class="hero-slider" id="heroSlider" th:if="${nowShowingMovies != null and !nowShowingMovies.isEmpty()}">
-        <div th:each="movie, stat : ${nowShowingMovies}" th:if="${stat.index < 5}"
+        <div th:each="movie, stat : ${nowShowingMovies}" th:if="${stat.index < 8}"
              class="hero-slide" th:classappend="${stat.index == 0 ? 'active' : ''}">
             <!-- Background blur -->
             <div class="hero-slide-bg"

@@ -1,99 +1,459 @@
 <!DOCTYPE html>
+<!-- Staff - Trang quét QR check-in vé (dùng camera điện thoại/webcam) -->
 <html xmlns:th="http://www.thymeleaf.org"
       xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
-      layout:decorate="~{layouts/main-layout}">
-<head><title>Check-in vé - Staff</title></head>
+      layout:decorate="~{layouts/staff-layout}">
+<head><title>Soát vé</title></head>
 <body>
-<section layout:fragment="content">
-    <div class="container" style="padding-top: 100px; min-height: 80vh; max-width: 700px;">
-        
-        <div class="text-center mb-4">
-            <h2><i class="bi bi-qr-code-scan text-accent"></i> Check-in Vé</h2>
-            <p class="text-secondary">Quét QR hoặc nhập mã vé để check-in</p>
+<span layout:fragment="pageTitle"><i class="bi bi-qr-code-scan"></i> Soát vé</span>
+<section layout:fragment="staffContent">
+
+    <!-- Thư viện đọc QR code từ camera -->
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+
+    <div class="row g-4">
+        <!-- CỘT TRÁI: Camera Scanner -->
+        <div class="col-lg-6">
+            <div class="scanner-card">
+                <div class="scanner-header">
+                    <h6><i class="bi bi-camera-video-fill"></i> Camera Scanner</h6>
+                    <div class="d-flex gap-2">
+                        <button id="btnStartScan" class="btn btn-sm btn-scan-start" onclick="startScanner()">
+                            <i class="bi bi-play-fill"></i> Bật Camera
+                        </button>
+                        <button id="btnStopScan" class="btn btn-sm btn-scan-stop" onclick="stopScanner()" style="display:none;">
+                            <i class="bi bi-stop-fill"></i> Tắt Camera
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Vùng hiển thị camera -->
+                <div class="scanner-viewport">
+                    <div id="qr-reader" class="qr-reader-container"></div>
+                    <div id="scannerPlaceholder" class="scanner-placeholder">
+                        <div class="scanner-icon-wrapper">
+                            <i class="bi bi-qr-code-scan"></i>
+                        </div>
+                        <p class="mt-3 mb-1 fw-semibold">Sẵn sàng quét QR</p>
+                        <p class="text-secondary small mb-0">Nhấn "Bật Camera" để bắt đầu quét mã QR trên vé của khách hàng</p>
+                    </div>
+                </div>
+
+                <!-- Trạng thái scanner -->
+                <div id="scannerStatus" class="scanner-status">
+                    <div class="status-dot status-idle"></div>
+                    <span>Chờ bật camera...</span>
+                </div>
+
+                <!-- Nhập mã thủ công -->
+                <div class="manual-input-section">
+                    <p class="text-secondary small mb-2"><i class="bi bi-keyboard"></i> Hoặc nhập mã vé thủ công:</p>
+                    <div class="input-group">
+                        <input type="text" id="manualCodeInput" class="form-control manual-input"
+                               placeholder="VD: CB1774885466570" autocomplete="off">
+                        <button class="btn btn-accent" onclick="manualCheckIn()">
+                            <i class="bi bi-check-circle"></i> Check-in
+                        </button>
+                    </div>
+                </div>
+            </div>
         </div>
 
-        <!-- Input mã vé -->
-        <div class="checkin-card">
-            <div class="input-group mb-3">
-                <span class="input-group-text"><i class="bi bi-upc-scan"></i></span>
-                <input type="text" id="codeInput" class="form-control form-control-lg" 
-                       placeholder="Nhập mã vé (VD: CB1774294363474)" autofocus>
-                <button class="btn btn-accent btn-lg" onclick="checkIn()">
-                    <i class="bi bi-check-circle"></i> Check-in
-                </button>
-            </div>
+        <!-- CỘT PHẢI: Kết quả + Lịch sử -->
+        <div class="col-lg-6">
+            <!-- Kết quả check-in -->
+            <div id="resultCard" class="result-card" style="display:none;"></div>
 
-            <!-- Camera QR Scanner -->
-            <div class="text-center mb-3">
-                <button class="btn btn-outline-light btn-sm" onclick="toggleCamera()">
-                    <i class="bi bi-camera-video"></i> Quét QR bằng Camera
-                </button>
-            </div>
-            <div id="cameraContainer" style="display:none;" class="mb-3">
-                <video id="qrVideo" style="width:100%; border-radius:12px; border:2px solid rgba(229,9,20,0.3);"></video>
-            </div>
-        </div>
-
-        <!-- Result -->
-        <div id="result" class="mt-4" style="display:none;">
-        </div>
-
-        <!-- Lịch sử check-in gần đây -->
-        <div id="history" class="mt-4">
-            <h5><i class="bi bi-clock-history"></i> Lịch sử check-in</h5>
-            <div id="historyList" class="list-group">
-                <p class="text-secondary small">Chưa có check-in nào</p>
+            <!-- Lịch sử check-in -->
+            <div class="history-card">
+                <div class="history-header">
+                    <h6><i class="bi bi-clock-history"></i> Lịch sử check-in phiên này</h6>
+                    <span id="historyCount" class="badge bg-secondary">0</span>
+                </div>
+                <div id="historyList" class="history-list">
+                    <div class="history-empty">
+                        <i class="bi bi-inbox" style="font-size: 2rem; opacity: 0.3;"></i>
+                        <p class="text-secondary small mt-2 mb-0">Chưa có check-in nào</p>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
 
     <style>
-        .checkin-card {
-            background: rgba(26,26,46,0.6);
+        /* ===== SCANNER CARD ===== */
+        .scanner-card {
+            background: rgba(20, 20, 32, 0.7);
             border: 1px solid rgba(255,255,255,0.06);
             border-radius: 16px;
-            padding: 30px;
+            overflow: hidden;
             backdrop-filter: blur(10px);
         }
+        .scanner-header {
+            padding: 16px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+        }
+        .scanner-header h6 { margin: 0; color: #fff; font-size: 0.95rem; }
+
+        .btn-scan-start {
+            background: linear-gradient(135deg, #2ed573, #7bed9f);
+            color: #000; font-weight: 600; border: none;
+            border-radius: 8px; padding: 6px 14px;
+            transition: all 0.3s ease;
+        }
+        .btn-scan-start:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(46,213,115,0.3); }
+
+        .btn-scan-stop {
+            background: linear-gradient(135deg, #ff4757, #ff6b81);
+            color: #fff; font-weight: 600; border: none;
+            border-radius: 8px; padding: 6px 14px;
+            transition: all 0.3s ease;
+        }
+        .btn-scan-stop:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(255,71,87,0.3); }
+
+        /* ===== VIEWPORT ===== */
+        .scanner-viewport {
+            position: relative;
+            min-height: 300px;
+            background: #0a0a14;
+        }
+        .qr-reader-container {
+            width: 100% !important;
+        }
+        /* Override html5-qrcode button styles */
+        #qr-reader button {
+            background: linear-gradient(135deg, #2ed573, #7bed9f) !important;
+            color: #000 !important;
+            font-weight: 600 !important;
+            border: none !important;
+            border-radius: 8px !important;
+            padding: 8px 16px !important;
+            cursor: pointer;
+        }
+        #qr-reader select {
+            background: rgba(255,255,255,0.1) !important;
+            color: #fff !important;
+            border: 1px solid rgba(255,255,255,0.2) !important;
+            border-radius: 8px !important;
+            padding: 6px 12px !important;
+        }
+        #qr-reader__dashboard_section_csr span,
+        #qr-reader__status_span {
+            color: #aaa !important;
+        }
+        #qr-reader img[alt="Info icon"] { display: none !important; }
+        #qr-reader__header_message { display: none !important; }
+
+        .scanner-placeholder {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: #fff;
+            z-index: 1;
+        }
+        .scanner-icon-wrapper {
+            width: 80px; height: 80px;
+            border-radius: 50%;
+            background: rgba(46,213,115,0.1);
+            border: 2px solid rgba(46,213,115,0.3);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 2rem; color: #2ed573;
+            animation: scanPulse 2s ease-in-out infinite;
+        }
+        @keyframes scanPulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(46,213,115,0.3); }
+            50% { box-shadow: 0 0 0 15px rgba(46,213,115,0); }
+        }
+
+        /* ===== SCANNER STATUS ===== */
+        .scanner-status {
+            padding: 10px 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.85rem;
+            color: #888;
+            border-top: 1px solid rgba(255,255,255,0.04);
+        }
+        .status-dot {
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+        .status-idle { background: #666; }
+        .status-active { background: #2ed573; animation: dotBlink 1.5s ease infinite; }
+        .status-error { background: #ff4757; }
+        @keyframes dotBlink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        /* ===== MANUAL INPUT ===== */
+        .manual-input-section {
+            padding: 16px 20px;
+            border-top: 1px solid rgba(255,255,255,0.04);
+        }
+        .manual-input {
+            background: rgba(10,10,20,0.6) !important;
+            border: 1px solid rgba(255,255,255,0.1) !important;
+            color: #fff !important;
+            font-size: 0.95rem;
+            letter-spacing: 0.5px;
+        }
+        .manual-input:focus {
+            border-color: #2ed573 !important;
+            box-shadow: 0 0 0 3px rgba(46,213,115,0.15) !important;
+        }
+
+        /* ===== RESULT CARD ===== */
+        .result-card {
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 16px;
+            backdrop-filter: blur(10px);
+            animation: resultSlide 0.4s ease;
+        }
+        @keyframes resultSlide {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
         .result-success {
-            background: linear-gradient(135deg, rgba(0,200,83,0.1), rgba(0,200,83,0.02));
-            border: 1px solid rgba(0,200,83,0.3);
-            border-radius: 12px;
-            padding: 25px;
+            background: linear-gradient(135deg, rgba(46,213,115,0.12), rgba(46,213,115,0.03));
+            border: 1px solid rgba(46,213,115,0.25);
         }
         .result-error {
-            background: linear-gradient(135deg, rgba(229,9,20,0.1), rgba(229,9,20,0.02));
-            border: 1px solid rgba(229,9,20,0.3);
-            border-radius: 12px;
-            padding: 25px;
+            background: linear-gradient(135deg, rgba(255,71,87,0.12), rgba(255,71,87,0.03));
+            border: 1px solid rgba(255,71,87,0.25);
+        }
+        .result-warning {
+            background: linear-gradient(135deg, rgba(255,165,2,0.12), rgba(255,165,2,0.03));
+            border: 1px solid rgba(255,165,2,0.25);
+        }
+        .result-icon { font-size: 3rem; }
+        .result-info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            font-size: 0.9rem;
+        }
+        .result-info-row:last-child { border-bottom: none; }
+        .result-info-label { color: #888; }
+        .result-info-value { color: #fff; font-weight: 500; }
+
+        /* ===== HISTORY CARD ===== */
+        .history-card {
+            background: rgba(20, 20, 32, 0.7);
+            border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 16px;
+            overflow: hidden;
+            backdrop-filter: blur(10px);
+        }
+        .history-header {
+            padding: 16px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+        }
+        .history-header h6 { margin: 0; color: #fff; font-size: 0.95rem; }
+        .history-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .history-empty {
+            text-align: center;
+            padding: 40px 20px;
         }
         .history-item {
-            background: rgba(26,26,46,0.4);
-            border: 1px solid rgba(255,255,255,0.05);
-            border-radius: 8px;
-            padding: 12px;
-            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.04);
+            transition: background 0.2s;
+            animation: historyFade 0.3s ease;
         }
-        #codeInput {
-            background: rgba(10,10,10,0.8) !important;
-            border-color: rgba(255,255,255,0.1) !important;
-            color: #fff !important;
+        @keyframes historyFade {
+            from { opacity: 0; transform: translateX(-8px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        .history-item:hover {
+            background: rgba(255,255,255,0.02);
+        }
+        .history-icon {
+            width: 36px; height: 36px;
+            border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.1rem; flex-shrink: 0;
+        }
+        .history-icon-success {
+            background: rgba(46,213,115,0.15);
+            color: #2ed573;
+        }
+        .history-icon-error {
+            background: rgba(255,71,87,0.15);
+            color: #ff4757;
+        }
+        .history-detail { flex: 1; min-width: 0; }
+        .history-detail strong { font-size: 0.85rem; color: #fff; }
+        .history-detail small { display: block; color: #666; font-size: 0.75rem; margin-top: 2px; }
+        .history-time { color: #555; font-size: 0.75rem; white-space: nowrap; }
+
+        /* Audio beep effect indicator */
+        .scan-flash {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(46,213,115,0.1);
+            z-index: 9999;
+            pointer-events: none;
+            animation: flashOnce 0.3s ease;
+        }
+        @keyframes flashOnce {
+            0% { opacity: 1; }
+            100% { opacity: 0; }
         }
     </style>
 
     <script>
+        // ===== CONFIG =====
         const csrfToken = document.querySelector('meta[name="_csrf"]')?.content;
         const csrfHeader = document.querySelector('meta[name="_csrf_header"]')?.content;
-        let checkInCount = 0;
+        let html5QrCode = null;
+        let isScanning = false;
+        let checkInHistory = [];
+        let lastScannedCode = '';
+        let lastScanTime = 0;
 
-        document.getElementById('codeInput').addEventListener('keypress', e => {
-            if (e.key === 'Enter') checkIn();
+        // ===== Beep Sound (mô phỏng bằng Web Audio API) =====
+        function playBeep(success) {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.frequency.value = success ? 1200 : 400;
+                osc.type = 'sine';
+                gain.gain.value = 0.3;
+                osc.start();
+                osc.stop(ctx.currentTime + (success ? 0.15 : 0.3));
+            } catch(e) {}
+        }
+
+        // ===== Flash Effect =====
+        function flashScreen() {
+            const flash = document.createElement('div');
+            flash.className = 'scan-flash';
+            document.body.appendChild(flash);
+            setTimeout(() => flash.remove(), 300);
+        }
+
+        // ===== Start QR Scanner =====
+        function startScanner() {
+            const placeholder = document.getElementById('scannerPlaceholder');
+            placeholder.style.display = 'none';
+
+            html5QrCode = new Html5Qrcode("qr-reader");
+
+            const config = {
+                fps: 10,
+                qrbox: { width: 250, height: 250 },
+                aspectRatio: 1.0,
+                formatsToSupport: [ Html5QrcodeSupportedFormats.QR_CODE ]
+            };
+
+            html5QrCode.start(
+                { facingMode: "environment" },
+                config,
+                onScanSuccess,
+                onScanFailure
+            ).then(() => {
+                isScanning = true;
+                document.getElementById('btnStartScan').style.display = 'none';
+                document.getElementById('btnStopScan').style.display = 'inline-flex';
+                updateStatus('active', 'Đang quét... Đưa mã QR vào khung hình');
+            }).catch(err => {
+                // Fallback: thử camera trước (front)
+                html5QrCode.start(
+                    { facingMode: "user" },
+                    config,
+                    onScanSuccess,
+                    onScanFailure
+                ).then(() => {
+                    isScanning = true;
+                    document.getElementById('btnStartScan').style.display = 'none';
+                    document.getElementById('btnStopScan').style.display = 'inline-flex';
+                    updateStatus('active', 'Đang quét (camera trước)...');
+                }).catch(err2 => {
+                    updateStatus('error', 'Không thể mở camera! Hãy cho phép trình duyệt truy cập camera.');
+                    placeholder.style.display = 'flex';
+                });
+            });
+        }
+
+        // ===== Stop QR Scanner =====
+        function stopScanner() {
+            if (html5QrCode && isScanning) {
+                html5QrCode.stop().then(() => {
+                    html5QrCode.clear();
+                    isScanning = false;
+                    document.getElementById('btnStartScan').style.display = 'inline-flex';
+                    document.getElementById('btnStopScan').style.display = 'none';
+                    document.getElementById('scannerPlaceholder').style.display = 'flex';
+                    updateStatus('idle', 'Camera đã tắt');
+                }).catch(err => console.log('Stop error:', err));
+            }
+        }
+
+        // ===== Khi quét thành công =====
+        function onScanSuccess(decodedText, decodedResult) {
+            // Chống quét trùng liên tục (debounce 3 giây)
+            const now = Date.now();
+            if (decodedText === lastScannedCode && (now - lastScanTime) < 3000) return;
+            lastScannedCode = decodedText;
+            lastScanTime = now;
+
+            // Flash + beep
+            flashScreen();
+            
+            // Parse QR content
+            let bookingCode = decodedText;
+            if (decodedText.startsWith('CINEBOOK:')) {
+                bookingCode = decodedText.substring('CINEBOOK:'.length);
+            }
+
+            updateStatus('active', 'Đã phát hiện QR: ' + bookingCode + ' — Đang xử lý...');
+            processCheckIn(bookingCode);
+        }
+
+        function onScanFailure(error) {
+            // Không làm gì — do library gọi liên tục khi không tìm thấy QR
+        }
+
+        // ===== Nhập mã thủ công =====
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('manualCodeInput')?.addEventListener('keypress', e => {
+                if (e.key === 'Enter') manualCheckIn();
+            });
         });
 
-        async function checkIn() {
-            const code = document.getElementById('codeInput').value.trim();
+        function manualCheckIn() {
+            const input = document.getElementById('manualCodeInput');
+            const code = input.value.trim();
             if (!code) return;
+            processCheckIn(code);
+            input.value = '';
+        }
 
+        // ===== Gọi API check-in =====
+        async function processCheckIn(code) {
             try {
                 const headers = { 'Content-Type': 'application/json' };
                 if (csrfToken && csrfHeader) headers[csrfHeader] = csrfToken;
@@ -104,71 +464,120 @@
                     body: JSON.stringify({ code })
                 });
                 const data = await res.json();
-                showResult(data);
-                document.getElementById('codeInput').value = '';
-                document.getElementById('codeInput').focus();
+
+                if (data.success) {
+                    playBeep(true);
+                    showResultSuccess(data);
+                    addHistoryItem(data, true);
+                    updateStatus('active', '✅ Check-in thành công: ' + data.bookingCode);
+                } else {
+                    playBeep(false);
+                    showResultError(data.message);
+                    addHistoryItem({ bookingCode: code, message: data.message }, false);
+                    updateStatus('error', '❌ ' + data.message);
+                    // Reset status sau 3 giây
+                    setTimeout(() => {
+                        if (isScanning) updateStatus('active', 'Đang quét... Đưa mã QR vào khung hình');
+                    }, 3000);
+                }
             } catch (err) {
-                showResult({ success: false, message: 'Lỗi kết nối server!' });
+                playBeep(false);
+                showResultError('Lỗi kết nối server!');
+                updateStatus('error', 'Mất kết nối server');
             }
         }
 
-        function showResult(data) {
-            const resultDiv = document.getElementById('result');
-            resultDiv.style.display = 'block';
-
-            if (data.success) {
-                resultDiv.innerHTML = '<div class="result-success text-center">' +
-                    '<div style="font-size:48px;">\u2705</div>' +
-                    '<h3 class="text-success mt-2">Check-in Thành Công!</h3>' +
-                    '<div class="mt-3 text-white">' +
-                        '<p><strong>\ud83c\udfac ' + data.movieTitle + '</strong></p>' +
-                        '<p>\ud83c\udfe2 ' + data.cinema + ' \u2014 ' + data.screen + '</p>' +
-                        '<p>\ud83d\udd50 ' + data.showTime + '</p>' +
-                        '<p>\ud83d\udcba Ghế: <span class="text-accent fw-bold">' + data.seats + '</span></p>' +
-                        '<p class="text-secondary small">Mã vé: ' + data.bookingCode + '</p>' +
-                    '</div></div>';
-                addHistory(data, true);
-            } else {
-                resultDiv.innerHTML = '<div class="result-error text-center">' +
-                    '<div style="font-size:48px;">\u274c</div>' +
-                    '<h4 class="text-danger mt-2">' + data.message + '</h4></div>';
-                addHistory({bookingCode: document.getElementById('codeInput').value || 'N/A', message: data.message}, false);
-            }
+        // ===== Hiển thị kết quả =====
+        function showResultSuccess(data) {
+            const card = document.getElementById('resultCard');
+            card.style.display = 'block';
+            card.className = 'result-card result-success';
+            card.innerHTML = `
+                <div class="text-center mb-3">
+                    <div class="result-icon">✅</div>
+                    <h5 class="text-success mt-2 mb-0">Check-in Thành Công!</h5>
+                </div>
+                <div>
+                    <div class="result-info-row">
+                        <span class="result-info-label">🎬 Phim</span>
+                        <span class="result-info-value">${data.movieTitle}</span>
+                    </div>
+                    <div class="result-info-row">
+                        <span class="result-info-label">🏢 Rạp</span>
+                        <span class="result-info-value">${data.cinema} — ${data.screen}</span>
+                    </div>
+                    <div class="result-info-row">
+                        <span class="result-info-label">🕐 Suất chiếu</span>
+                        <span class="result-info-value">${data.showTime}</span>
+                    </div>
+                    <div class="result-info-row">
+                        <span class="result-info-label">💺 Ghế</span>
+                        <span class="result-info-value" style="color: #2ed573; font-weight: 700;">${data.seats}</span>
+                    </div>
+                    <div class="result-info-row">
+                        <span class="result-info-label">🎫 Mã vé</span>
+                        <span class="result-info-value" style="font-family: monospace;">${data.bookingCode}</span>
+                    </div>
+                </div>
+            `;
         }
 
-        function addHistory(data, success) {
-            checkInCount++;
-            const historyList = document.getElementById('historyList');
-            if (checkInCount === 1) historyList.innerHTML = '';
-            
-            const time = new Date().toLocaleTimeString('vi');
-            const item = document.createElement('div');
-            item.className = 'history-item d-flex justify-content-between align-items-center';
-            item.innerHTML = '<div>' +
-                '<span class="badge ' + (success ? 'bg-success' : 'bg-danger') + ' me-2">' + (success ? '\u2705' : '\u274c') + '</span>' +
-                '<strong>' + (data.bookingCode || '') + '</strong>' +
-                (success ? (' \u2014 ' + data.movieTitle) : (' \u2014 ' + data.message)) +
-            '</div>' +
-            '<small class="text-secondary">' + time + '</small>';
-            historyList.prepend(item);
+        function showResultError(message) {
+            const card = document.getElementById('resultCard');
+            card.style.display = 'block';
+            card.className = 'result-card result-error';
+            card.innerHTML = `
+                <div class="text-center">
+                    <div class="result-icon">❌</div>
+                    <h5 class="text-danger mt-2 mb-1">${message}</h5>
+                    <p class="text-secondary small mb-0">Hãy thử quét lại hoặc nhập mã vé thủ công</p>
+                </div>
+            `;
         }
 
-        // Camera QR (basic — dùng thư viện bên ngoài nếu cần)
-        let cameraOn = false;
-        function toggleCamera() {
-            const container = document.getElementById('cameraContainer');
-            cameraOn = !cameraOn;
-            container.style.display = cameraOn ? 'block' : 'none';
-            if (cameraOn) {
-                navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
-                    .then(stream => document.getElementById('qrVideo').srcObject = stream)
-                    .catch(() => alert('Không thể mở camera!'));
-            } else {
-                const video = document.getElementById('qrVideo');
-                if (video.srcObject) video.srcObject.getTracks().forEach(t => t.stop());
+        // ===== Cập nhật trạng thái =====
+        function updateStatus(type, text) {
+            const status = document.getElementById('scannerStatus');
+            const dotClass = type === 'active' ? 'status-active' : (type === 'error' ? 'status-error' : 'status-idle');
+            status.innerHTML = `<div class="status-dot ${dotClass}"></div><span>${text}</span>`;
+        }
+
+        // ===== Lịch sử check-in =====
+        function addHistoryItem(data, success) {
+            checkInHistory.unshift({ data, success, time: new Date() });
+            renderHistory();
+        }
+
+        function renderHistory() {
+            const list = document.getElementById('historyList');
+            const count = document.getElementById('historyCount');
+            count.textContent = checkInHistory.length;
+
+            if (checkInHistory.length === 0) {
+                list.innerHTML = '<div class="history-empty"><i class="bi bi-inbox" style="font-size:2rem;opacity:0.3;"></i><p class="text-secondary small mt-2 mb-0">Chưa có check-in nào</p></div>';
+                return;
             }
+
+            list.innerHTML = checkInHistory.map(item => {
+                const time = item.time.toLocaleTimeString('vi-VN');
+                const iconClass = item.success ? 'history-icon-success' : 'history-icon-error';
+                const icon = item.success ? '<i class="bi bi-check-lg"></i>' : '<i class="bi bi-x-lg"></i>';
+                const title = item.success ? item.data.movieTitle : item.data.message;
+                const code = item.data.bookingCode || '';
+                return `
+                    <div class="history-item">
+                        <div class="history-icon ${iconClass}">${icon}</div>
+                        <div class="history-detail">
+                            <strong>${code}</strong>
+                            <small>${title}</small>
+                        </div>
+                        <div class="history-time">${time}</div>
+                    </div>
+                `;
+            }).join('');
         }
     </script>
+
 </section>
 </body>
 </html>

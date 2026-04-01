@@ -96,6 +96,18 @@ public class DataInitializer {
                             log.info("🎬 Fix trailer cho phim: {}", m.getTitle());
                         }
                     }
+                    // Fix trailer mới bị sai URL
+                    if (m.getTitle().contains("Hoppers") && m.getTrailer() != null && !m.getTrailer().contains("PypDSyIRRSs")) {
+                        m.setTrailer("https://www.youtube.com/watch?v=PypDSyIRRSs"); changed = true;
+                    } else if (m.getTitle().contains("Avatar") && m.getTrailer() != null && !m.getTrailer().contains("nb_fFj_0rq8")) {
+                        m.setTrailer("https://www.youtube.com/watch?v=nb_fFj_0rq8"); changed = true;
+                    } else if (m.getTitle().contains("Nhiệm Vụ Bất Khả Thi") && m.getTrailer() != null && !m.getTrailer().contains("fsQgc9pCyDU")) {
+                        m.setTrailer("https://www.youtube.com/watch?v=fsQgc9pCyDU"); changed = true;
+                    } else if (m.getTitle().contains("Thoát Khỏi Tận Thế") && m.getTrailer() != null && !m.getTrailer().contains("m08TxIsFTRI")) {
+                        m.setTrailer("https://www.youtube.com/watch?v=m08TxIsFTRI"); changed = true;
+                    } else if (m.getTitle().contains("Cô Dâu") && m.getTrailer() != null && !m.getTrailer().contains("IhgcUArO3Uo")) {
+                        m.setTrailer("https://www.youtube.com/watch?v=IhgcUArO3Uo"); changed = true;
+                    }
                     // Fix poster nếu thiếu hoặc đang dùng poster cũ
                     if (m.getPoster() == null || m.getPoster().isBlank()
                             || m.getPoster().equals("avengers.png") || m.getPoster().equals("horror.png")) {
@@ -118,33 +130,159 @@ public class DataInitializer {
                     if (changed) movieRepo.save(m);
                 });
 
-                // Fix suất chiếu: nếu không còn suất chiếu tương lai → tạo mới
+                // ===== BỔ SUNG PHIM MỚI NẾU CHƯA CÓ =====
+                java.util.Map<String, Runnable> newMovies = new java.util.LinkedHashMap<>();
+                List<Genre> allGenres = genreRepo.findAll();
+                // Helper: tìm genre theo tên
+                java.util.function.Function<String, Genre> findGenre = name ->
+                    allGenres.stream().filter(g -> g.getName().equals(name)).findFirst().orElse(null);
+
+                if (movieRepo.findAll().stream().noneMatch(m -> m.getTitle().contains("Hoppers"))) {
+                    Movie hoppers = Movie.builder()
+                            .title("Hoppers: Thế Giới Song Song").titleEn("Hoppers")
+                            .description("Bộ phim hoạt hình mới nhất của Disney/Pixar kể về Mabel, một cô bé 11 tuổi tình cờ phát hiện ra khả năng nhảy qua các chiều không gian song song. Trong hành trình kỳ diệu xuyên qua những thế giới rực rỡ sắc màu và kỳ lạ, Mabel gặp gỡ những phiên bản khác nhau của chính mình và gia đình. Cô bé phải học cách chấp nhận con người thật của mình trước khi các chiều không gian sụp đổ vĩnh viễn.")
+                            .duration(105).releaseDate(LocalDate.now().minusDays(25)).endDate(LocalDate.now().plusDays(20))
+                            .director("Dan Scanlon").actors("Chloe East, Maya Rudolph, Bobby Moynihan")
+                            .ageRating(AgeRating.P).rating(8.3).poster("hoppers.jpg")
+                            .trailer("https://www.youtube.com/watch?v=PypDSyIRRSs")
+                            .status(MovieStatus.NOW_SHOWING)
+                            .genres(new HashSet<>(Arrays.asList(findGenre.apply("Hoạt Hình"), findGenre.apply("Phiêu Lưu"), findGenre.apply("Gia Đình"))))
+                            .build();
+                    movieRepo.save(hoppers);
+                    log.info("🎬 Đã thêm phim mới: Hoppers");
+                }
+
+                if (movieRepo.findAll().stream().noneMatch(m -> m.getTitle().contains("Avatar"))) {
+                    Movie avatar = Movie.builder()
+                            .title("Avatar: Lửa Và Tro Tàn").titleEn("Avatar: Fire and Ash")
+                            .description("Phần tiếp theo của bom tấn Avatar đưa khán giả trở lại hành tinh Pandora trong một chương mới đầy căng thẳng. Jake Sully và Neytiri buộc phải rời bỏ vùng đại dương yên bình để đối mặt với tộc Ash People — những Na'vi sống quanh ngọn núi lửa khổng lồ.")
+                            .duration(190).releaseDate(LocalDate.now().minusDays(90)).endDate(LocalDate.now().plusDays(10))
+                            .director("James Cameron").actors("Sam Worthington, Zoe Saldana, Sigourney Weaver, Michelle Yeoh")
+                            .ageRating(AgeRating.C13).rating(8.7).poster("avatar_fire_and_ash.jpg")
+                            .trailer("https://www.youtube.com/watch?v=nb_fFj_0rq8")
+                            .status(MovieStatus.NOW_SHOWING)
+                            .genres(new HashSet<>(Arrays.asList(findGenre.apply("Khoa Học Viễn Tưởng"), findGenre.apply("Hành Động"), findGenre.apply("Phiêu Lưu"))))
+                            .build();
+                    movieRepo.save(avatar);
+                    log.info("🎬 Đã thêm phim mới: Avatar: Fire and Ash");
+                }
+
+                if (movieRepo.findAll().stream().noneMatch(m -> m.getTitle().contains("Nhiệm Vụ Bất Khả Thi"))) {
+                    Movie mi = Movie.builder()
+                            .title("Nhiệm Vụ Bất Khả Thi: Nghiệp Báo Cuối Cùng").titleEn("Mission: Impossible – The Final Reckoning")
+                            .description("Ethan Hunt đối mặt với sứ mệnh nguy hiểm nhất trong sự nghiệp khi phải tiêu diệt Entity — một trí tuệ nhân tạo siêu cấp có khả năng kiểm soát toàn bộ mạng lưới tình báo thế giới. Tom Cruise một lần nữa thực hiện những pha hành động không thế thân đỉnh cao.")
+                            .duration(169).releaseDate(LocalDate.now().minusDays(5)).endDate(LocalDate.now().plusDays(30))
+                            .director("Christopher McQuarrie").actors("Tom Cruise, Hayley Atwell, Simon Pegg, Ving Rhames")
+                            .ageRating(AgeRating.C13).rating(8.5).poster("mission_impossible_final.jpg")
+                            .trailer("https://www.youtube.com/watch?v=fsQgc9pCyDU")
+                            .status(MovieStatus.NOW_SHOWING)
+                            .genres(new HashSet<>(Arrays.asList(findGenre.apply("Hành Động"), findGenre.apply("Phiêu Lưu"))))
+                            .build();
+                    movieRepo.save(mi);
+                    log.info("🎬 Đã thêm phim mới: Mission: Impossible – The Final Reckoning");
+                }
+
+                if (movieRepo.findAll().stream().noneMatch(m -> m.getTitle().contains("Thoát Khỏi Tận Thế"))) {
+                    Movie hailMary = Movie.builder()
+                            .title("Thoát Khỏi Tận Thế").titleEn("Project Hail Mary")
+                            .description("Tiến sĩ Ryland Grace tỉnh dậy một mình trên một con tàu vũ trụ cách Trái Đất hàng triệu dặm, không nhớ mình là ai. Anh nhận ra mình là hy vọng cuối cùng của nhân loại — sứ mệnh cứu Mặt Trời đang dần tắt lụi. Chuyển thể từ tiểu thuyết bán chạy của Andy Weir.")
+                            .duration(155).releaseDate(LocalDate.now().minusDays(11)).endDate(LocalDate.now().plusDays(28))
+                            .director("Phil Lord, Christopher Miller").actors("Ryan Gosling, Sandra Bullock, Kumail Nanjiani")
+                            .ageRating(AgeRating.C13).rating(8.9).poster("project_hail_mary.jpg")
+                            .trailer("https://www.youtube.com/watch?v=m08TxIsFTRI")
+                            .status(MovieStatus.NOW_SHOWING)
+                            .genres(new HashSet<>(Arrays.asList(findGenre.apply("Khoa Học Viễn Tưởng"), findGenre.apply("Phiêu Lưu"), findGenre.apply("Tâm Lý"))))
+                            .build();
+                    movieRepo.save(hailMary);
+                    log.info("🎬 Đã thêm phim mới: Project Hail Mary");
+                }
+
+                if (movieRepo.findAll().stream().noneMatch(m -> m.getTitle().contains("Cô Dâu"))) {
+                    Movie theBride = Movie.builder()
+                            .title("Cô Dâu!").titleEn("The Bride!")
+                            .description("Một bản tái sinh đầy nghệ thuật của câu chuyện kinh điển Frankenstein, qua góc nhìn nữ quyền đương đại. Câu chuyện xoay quanh một người phụ nữ bí ẩn được tạo ra từ những mảnh ghép của người chết, tỉnh dậy giữa thế kỷ 19 không có ký ức, chỉ có bản năng hoang dã và khát khao hiểu được ý nghĩa sự tồn tại.")
+                            .duration(118).releaseDate(LocalDate.now().minusDays(25)).endDate(LocalDate.now().plusDays(15))
+                            .director("Maggie Gyllenhaal").actors("Christian Bale, Jessie Buckley, Peter Sarsgaard, Penélope Cruz")
+                            .ageRating(AgeRating.C16).rating(7.8).poster("the_bride.jpg")
+                            .trailer("https://www.youtube.com/watch?v=IhgcUArO3Uo")
+                            .status(MovieStatus.NOW_SHOWING)
+                            .genres(new HashSet<>(Arrays.asList(findGenre.apply("Tâm Lý"), findGenre.apply("Kinh Dị"))))
+                            .build();
+                    movieRepo.save(theBride);
+                    log.info("🎬 Đã thêm phim mới: The Bride!");
+                }
+
+                // Fix suất chiếu: kiểm tra từng ngày trong 5 ngày tới, nếu thiếu suất chiếu → tạo bổ sung
                 List<com.cinebook.model.entity.Movie> nowShowingMovies = movieRepo.findAll().stream()
                         .filter(m -> m.getStatus() == com.cinebook.model.enums.MovieStatus.NOW_SHOWING)
                         .collect(java.util.stream.Collectors.toList());
                 
                 if (!nowShowingMovies.isEmpty()) {
-                    // Kiểm tra có suất chiếu tương lai không
-                    List<com.cinebook.model.entity.Showtime> futureShowtimes = showtimeRepo.findAll().stream()
-                            .filter(st -> st.getStartTime().isAfter(LocalDateTime.now()))
-                            .collect(java.util.stream.Collectors.toList());
-                    
-                    if (futureShowtimes.isEmpty()) {
-                        log.info("📅 Không còn suất chiếu tương lai. Tạo suất chiếu mới...");
+                    List<com.cinebook.model.entity.Screen> allScreens = screenRepo.findAll();
+                    if (!allScreens.isEmpty()) {
+                        LocalDate today = LocalDate.now();
                         
-                        // Tìm screen đầu tiên
-                        List<com.cinebook.model.entity.Screen> screens = screenRepo.findAll();
-                        if (!screens.isEmpty()) {
-                            com.cinebook.model.entity.Screen screen = screens.get(0);
-                            LocalDate today = LocalDate.now();
+                        // Lấy tất cả suất chiếu hiện có để check trùng
+                        List<com.cinebook.model.entity.Showtime> allShowtimes = showtimeRepo.findAll();
+                        
+                        // Tạo set các key đã tồn tại: "movieId_screenId_date"
+                        java.util.Set<String> existingKeys = allShowtimes.stream()
+                                .map(st -> st.getMovie().getId() + "_" + st.getScreen().getId() + "_" + st.getStartTime().toLocalDate())
+                                .collect(java.util.stream.Collectors.toSet());
+                        
+                        int created = 0;
+                        
+                        for (com.cinebook.model.entity.Screen screen : allScreens) {
+                            String cinemaName = screen.getCinema().getName();
                             
-                            for (com.cinebook.model.entity.Movie m : nowShowingMovies) {
-                                // Tạo suất chiếu cho 3 ngày tới
-                                for (int day = 0; day <= 2; day++) {
-                                    createShowtimes(m, screen, today.plusDays(day), showtimeRepo, ShowtimeFormat.TWO_D, ShowtimeLanguage.SUBTITLED, false);
+                            for (int d = 0; d <= 4; d++) {
+                                LocalDate targetDate = today.plusDays(d);
+                                
+                                if (cinemaName.contains("Vincom")) {
+                                    for (com.cinebook.model.entity.Movie m : nowShowingMovies) {
+                                        String key = m.getId() + "_" + screen.getId() + "_" + targetDate;
+                                        if (!existingKeys.contains(key)) {
+                                            ShowtimeFormat fmt = screen.getName().contains("IMAX") ? ShowtimeFormat.IMAX_2D : ShowtimeFormat.TWO_D;
+                                            createShowtimes(m, screen, targetDate, showtimeRepo, fmt, ShowtimeLanguage.SUBTITLED, false);
+                                            existingKeys.add(key);
+                                            created++;
+                                        }
+                                    }
+                                } else if (cinemaName.contains("Lotte")) {
+                                    for (com.cinebook.model.entity.Movie m : nowShowingMovies) {
+                                        String key = m.getId() + "_" + screen.getId() + "_" + targetDate;
+                                        if (!existingKeys.contains(key)) {
+                                            createShowtimes(m, screen, targetDate, showtimeRepo, ShowtimeFormat.TWO_D, ShowtimeLanguage.DUBBED, false);
+                                            existingKeys.add(key);
+                                            created++;
+                                        }
+                                    }
+                                } else if (cinemaName.contains("BHD")) {
+                                    for (com.cinebook.model.entity.Movie m : nowShowingMovies) {
+                                        String key = m.getId() + "_" + screen.getId() + "_" + targetDate;
+                                        if (!existingKeys.contains(key)) {
+                                            createShowtimes(m, screen, targetDate, showtimeRepo, ShowtimeFormat.TWO_D, ShowtimeLanguage.DUBBED, false);
+                                            existingKeys.add(key);
+                                            created++;
+                                        }
+                                    }
+                                } else {
+                                    for (com.cinebook.model.entity.Movie m : nowShowingMovies) {
+                                        String key = m.getId() + "_" + screen.getId() + "_" + targetDate;
+                                        if (!existingKeys.contains(key)) {
+                                            createShowtimes(m, screen, targetDate, showtimeRepo, ShowtimeFormat.TWO_D, ShowtimeLanguage.SUBTITLED, false);
+                                            existingKeys.add(key);
+                                            created++;
+                                        }
+                                    }
                                 }
-                                log.info("📅 Tạo suất chiếu mới cho: {}", m.getTitle());
                             }
+                        }
+                        
+                        if (created > 0) {
+                            log.info("✅ Đã bổ sung {} nhóm suất chiếu mới cho {} rạp, {} phim đang chiếu (5 ngày tới)", created, allScreens.size(), nowShowingMovies.size());
+                        } else {
+                            log.info("📅 Suất chiếu đã đầy đủ cho 5 ngày tới.");
                         }
                     }
                 }
@@ -470,14 +608,104 @@ public class DataInitializer {
                     .genres(new HashSet<>(Arrays.asList(comedyGenre, horrorGenre, familyGenre)))
                     .build();
 
-            movieRepo.saveAll(List.of(movie1, movie2, movie3, movie4, movie5, movie6, movie7, movie8, movie9, movie10));
-            log.info("✅ Đã tạo 10 phim mẫu");
+            // ===== PHIM 11: Hoppers (Disney/Pixar 2026) =====
+            Movie movie11 = Movie.builder()
+                    .title("Hoppers: Thế Giới Song Song")
+                    .titleEn("Hoppers")
+                    .description("Bộ phim hoạt hình mới nhất của Disney/Pixar kể về Mabel, một cô bé 11 tuổi tình cờ phát hiện ra khả năng nhảy qua các chiều không gian song song. Trong hành trình kỳ diệu xuyên qua những thế giới rực rỡ sắc màu và kỳ lạ, Mabel gặp gỡ những phiên bản khác nhau của chính mình và gia đình. Cô bé phải học cách chấp nhận con người thật của mình trước khi các chiều không gian sụp đổ vĩnh viễn. Một câu chuyện cảm động về bản sắc, gia đình và sức mạnh của sự khác biệt.")
+                    .duration(105)
+                    .releaseDate(LocalDate.now().minusDays(25))
+                    .endDate(LocalDate.now().plusDays(20))
+                    .director("Dan Scanlon")
+                    .actors("Chloe East, Maya Rudolph, Bobby Moynihan")
+                    .ageRating(AgeRating.P)
+                    .rating(8.3)
+                    .poster("hoppers.jpg")
+                    .trailer("https://www.youtube.com/watch?v=PypDSyIRRSs")
+                    .status(MovieStatus.NOW_SHOWING)
+                    .genres(new HashSet<>(Arrays.asList(animationGenre, adventureGenre, familyGenre)))
+                    .build();
+
+            // ===== PHIM 12: Avatar: Fire and Ash (2025) =====
+            Movie movie12 = Movie.builder()
+                    .title("Avatar: Lửa Và Tro Tàn")
+                    .titleEn("Avatar: Fire and Ash")
+                    .description("Phần tiếp theo của bom tấn Avatar đưa khán giả trở lại hành tinh Pandora trong một chương mới đầy căng thẳng. Jake Sully và Neytiri buộc phải rời bỏ vùng đại dương yên bình để đối mặt với tộc Ash People — những Na'vi sống quanh ngọn núi lửa khổng lồ, tôn thờ sức mạnh hủy diệt của lửa. Khi quân đội RDA quay lại với công nghệ vũ khí sinh học tối tân, cuộc chiến bảo vệ Pandora bước vào giai đoạn khốc liệt nhất, đặt ra câu hỏi về ranh giới giữa sự sống và cái chết.")
+                    .duration(190)
+                    .releaseDate(LocalDate.now().minusDays(90))
+                    .endDate(LocalDate.now().plusDays(10))
+                    .director("James Cameron")
+                    .actors("Sam Worthington, Zoe Saldana, Sigourney Weaver, Michelle Yeoh")
+                    .ageRating(AgeRating.C13)
+                    .rating(8.7)
+                    .poster("avatar_fire_and_ash.jpg")
+                    .trailer("https://www.youtube.com/watch?v=nb_fFj_0rq8")
+                    .status(MovieStatus.NOW_SHOWING)
+                    .genres(new HashSet<>(Arrays.asList(sciFiGenre, actionGenre, adventureGenre)))
+                    .build();
+
+            // ===== PHIM 13: Mission: Impossible – The Final Reckoning (2025) =====
+            Movie movie13 = Movie.builder()
+                    .title("Nhiệm Vụ Bất Khả Thi: Nghiệp Báo Cuối Cùng")
+                    .titleEn("Mission: Impossible – The Final Reckoning")
+                    .description("Ethan Hunt đối mặt với sứ mệnh nguy hiểm nhất trong sự nghiệp khi phải tiêu diệt Entity — một trí tuệ nhân tạo siêu cấp có khả năng kiểm soát toàn bộ mạng lưới tình báo thế giới. Cuộc rượt đuổi nghẹt thở từ đáy đại dương đến đỉnh tàu ngầm hạt nhân, từ sa mạc Sahara đến thành phố London. Tom Cruise một lần nữa thực hiện những pha hành động không thế thân đỉnh cao, khép lại hành trình huyền thoại kéo dài gần 3 thập kỷ của đặc vụ bất tử Ethan Hunt.")
+                    .duration(169)
+                    .releaseDate(LocalDate.now().minusDays(5))
+                    .endDate(LocalDate.now().plusDays(30))
+                    .director("Christopher McQuarrie")
+                    .actors("Tom Cruise, Hayley Atwell, Simon Pegg, Ving Rhames, Vanessa Kirby")
+                    .ageRating(AgeRating.C13)
+                    .rating(8.5)
+                    .poster("mission_impossible_final.jpg")
+                    .trailer("https://www.youtube.com/watch?v=fsQgc9pCyDU")
+                    .status(MovieStatus.NOW_SHOWING)
+                    .genres(new HashSet<>(Arrays.asList(actionGenre, adventureGenre)))
+                    .build();
+
+            // ===== PHIM 14: Project Hail Mary (2026) =====
+            Movie movie14 = Movie.builder()
+                    .title("Thoát Khỏi Tận Thế")
+                    .titleEn("Project Hail Mary")
+                    .description("Tiến sĩ Ryland Grace tỉnh dậy một mình trên một con tàu vũ trụ cách Trái Đất hàng triệu dặm, không nhớ mình là ai hay tại sao mình ở đây. Dần dần, anh nhận ra mình là hy vọng cuối cùng của nhân loại — sứ mệnh tìm cách cứu Mặt Trời đang dần tắt lụi. Bất ngờ, Ryland phát hiện một sinh vật ngoài hành tinh thân thiện tên Rocky trên tàu, và hai người bạn từ hai nền văn minh khác nhau phải hợp tác để giải cứu cả hai thế giới của họ. Chuyển thể từ tiểu thuyết bán chạy của Andy Weir.")
+                    .duration(155)
+                    .releaseDate(LocalDate.now().minusDays(11))
+                    .endDate(LocalDate.now().plusDays(28))
+                    .director("Phil Lord, Christopher Miller")
+                    .actors("Ryan Gosling, Sandra Bullock, Kumail Nanjiani")
+                    .ageRating(AgeRating.C13)
+                    .rating(8.9)
+                    .poster("project_hail_mary.jpg")
+                    .trailer("https://www.youtube.com/watch?v=m08TxIsFTRI")
+                    .status(MovieStatus.NOW_SHOWING)
+                    .genres(new HashSet<>(Arrays.asList(sciFiGenre, adventureGenre, dramaGenre)))
+                    .build();
+
+            // ===== PHIM 15: The Bride! (2026) =====
+            Movie movie15 = Movie.builder()
+                    .title("Cô Dâu!")
+                    .titleEn("The Bride!")
+                    .description("Một bản tái sinh đầy nghệ thuật của câu chuyện kinh điển Frankenstein, qua góc nhìn nữ quyền đương đại. Câu chuyện xoay quanh một người phụ nữ bí ẩn được tạo ra từ những mảnh ghép của người chết bởi bàn tay của một nhà khoa học điên cuồng. Cô tỉnh dậy giữa thế kỷ 19, không có ký ức, không có quá khứ, chỉ có bản năng hoang dã và khát khao hiểu được ý nghĩa sự tồn tại của mình. Phim là cuộc hành trình tìm kiếm bản thân đầy ám ảnh, thơ mộng và rùng rợn qua châu Âu cổ đại.")
+                    .duration(118)
+                    .releaseDate(LocalDate.now().minusDays(25))
+                    .endDate(LocalDate.now().plusDays(15))
+                    .director("Maggie Gyllenhaal")
+                    .actors("Christian Bale, Jessie Buckley, Peter Sarsgaard, Penélope Cruz")
+                    .ageRating(AgeRating.C16)
+                    .rating(7.8)
+                    .poster("the_bride.jpg")
+                    .trailer("https://www.youtube.com/watch?v=IhgcUArO3Uo")
+                    .status(MovieStatus.NOW_SHOWING)
+                    .genres(new HashSet<>(Arrays.asList(dramaGenre, horrorGenre)))
+                    .build();
+
+            movieRepo.saveAll(List.of(movie1, movie2, movie3, movie4, movie5, movie6, movie7, movie8, movie9, movie10, movie11, movie12, movie13, movie14, movie15));
+            log.info("✅ Đã tạo 15 phim mẫu");
 
             // ===== 6. TẠO SUẤT CHIẾU - PHÂN BỔ KHÁC NHAU THEO RẠP =====
             LocalDate today = LocalDate.now();
 
             // CGV Vincom: Avengers + Quỷ Nhập Tràng + Mai (2D + 3D + IMAX)
-            for (int d = 0; d <= 2; d++) {
+            for (int d = 0; d <= 4; d++) {
                 createShowtimes(movie1, vincomP1, today.plusDays(d), showtimeRepo, ShowtimeFormat.TWO_D, ShowtimeLanguage.SUBTITLED, false);
                 createShowtimes(movie1, vincomIMAX, today.plusDays(d), showtimeRepo, ShowtimeFormat.IMAX_2D, ShowtimeLanguage.SUBTITLED, false);
                 createShowtimes(movie2, vincomP1, today.plusDays(d), showtimeRepo, ShowtimeFormat.TWO_D, ShowtimeLanguage.DUBBED, false);
@@ -485,27 +713,27 @@ public class DataInitializer {
             }
 
             // CGV Aeon: Avengers + Lật Mặt 7
-            for (int d = 0; d <= 2; d++) {
+            for (int d = 0; d <= 4; d++) {
                 createShowtimes(movie1, aeonP1, today.plusDays(d), showtimeRepo, ShowtimeFormat.THREE_D, ShowtimeLanguage.SUBTITLED, false);
                 createShowtimes(movie4, aeonP1, today.plusDays(d), showtimeRepo, ShowtimeFormat.TWO_D, ShowtimeLanguage.DUBBED, false);
             }
 
             // Lotte: Quỷ Nhập Tràng + Mai + Lật Mặt 7
-            for (int d = 0; d <= 2; d++) {
+            for (int d = 0; d <= 4; d++) {
                 createShowtimes(movie2, lotteP1, today.plusDays(d), showtimeRepo, ShowtimeFormat.TWO_D, ShowtimeLanguage.SUBTITLED, false);
                 createShowtimes(movie5, lotteP1, today.plusDays(d), showtimeRepo, ShowtimeFormat.TWO_D, ShowtimeLanguage.DUBBED, false);
                 createShowtimes(movie4, lotteP1, today.plusDays(d), showtimeRepo, ShowtimeFormat.TWO_D, ShowtimeLanguage.DUBBED, false);
             }
 
             // Galaxy: Avengers + Mai + Fast & Furious 7
-            for (int d = 0; d <= 2; d++) {
+            for (int d = 0; d <= 4; d++) {
                 createShowtimes(movie1, galaxyP1, today.plusDays(d), showtimeRepo, ShowtimeFormat.TWO_D, ShowtimeLanguage.SUBTITLED, false);
                 createShowtimes(movie5, galaxyP1, today.plusDays(d), showtimeRepo, ShowtimeFormat.TWO_D, ShowtimeLanguage.DUBBED, false);
                 createShowtimes(movie8, galaxyP1, today.plusDays(d), showtimeRepo, ShowtimeFormat.THREE_D, ShowtimeLanguage.SUBTITLED, false);
             }
 
             // BHD: Lật Mặt 7 + Quỷ Nhập Tràng + Thỏ Ơi
-            for (int d = 0; d <= 2; d++) {
+            for (int d = 0; d <= 4; d++) {
                 createShowtimes(movie4, bhdP1, today.plusDays(d), showtimeRepo, ShowtimeFormat.TWO_D, ShowtimeLanguage.DUBBED, false);
                 createShowtimes(movie2, bhdP1, today.plusDays(d), showtimeRepo, ShowtimeFormat.TWO_D, ShowtimeLanguage.SUBTITLED, false);
                 createShowtimes(movie6, bhdP1, today.plusDays(d), showtimeRepo, ShowtimeFormat.TWO_D, ShowtimeLanguage.DUBBED, false);
@@ -513,20 +741,20 @@ public class DataInitializer {
 
             // Thêm suất chiếu cho 5 phim mới ở các rạp
             // CGV Vincom: thêm 365 Days + Làm Giàu Với Ma (format đa dạng)
-            for (int d = 0; d <= 2; d++) {
+            for (int d = 0; d <= 4; d++) {
                 createShowtimes(movie7, vincomP1, today.plusDays(d), showtimeRepo, ShowtimeFormat.TWO_D, ShowtimeLanguage.SUBTITLED, false);
                 createShowtimes(movie10, vincomP1, today.plusDays(d), showtimeRepo, ShowtimeFormat.TWO_D, ShowtimeLanguage.DUBBED, false);
                 createShowtimes(movie10, vincomIMAX, today.plusDays(d), showtimeRepo, ShowtimeFormat.IMAX_2D, ShowtimeLanguage.DUBBED, false);
             }
 
             // CGV Aeon: thêm Fast & Furious 7 + Thỏ Ơi
-            for (int d = 0; d <= 2; d++) {
+            for (int d = 0; d <= 4; d++) {
                 createShowtimes(movie8, aeonP1, today.plusDays(d), showtimeRepo, ShowtimeFormat.TWO_D, ShowtimeLanguage.SUBTITLED, false);
                 createShowtimes(movie6, aeonP1, today.plusDays(d), showtimeRepo, ShowtimeFormat.TWO_D, ShowtimeLanguage.DUBBED, false);
             }
 
             // Lotte: thêm 365 Days + Làm Giàu Với Ma
-            for (int d = 0; d <= 2; d++) {
+            for (int d = 0; d <= 4; d++) {
                 createShowtimes(movie7, lotteP1, today.plusDays(d), showtimeRepo, ShowtimeFormat.TWO_D, ShowtimeLanguage.SUBTITLED, false);
                 createShowtimes(movie10, lotteP1, today.plusDays(d), showtimeRepo, ShowtimeFormat.TWO_D, ShowtimeLanguage.DUBBED, false);
             }
@@ -675,7 +903,7 @@ public class DataInitializer {
                                   com.cinebook.model.enums.ShowtimeFormat format,
                                   com.cinebook.model.enums.ShowtimeLanguage language,
                                   boolean isPreSale) {
-        int[][] times = {{10, 0}, {14, 30}, {19, 0}}; // Giờ bắt đầu
+        int[][] times = {{10, 0}, {14, 30}, {19, 0}, {21, 30}}; // Giờ bắt đầu
 
         // Giá cơ bản theo format (kiểu CGV)
         BigDecimal basePrice = switch (format) {

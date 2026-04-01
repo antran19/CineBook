@@ -1,0 +1,51 @@
+version: '3.8'
+
+services:
+  # 1. Ứng dụng chính của bạn (CineBook)
+  cinebook-app:
+    build: . # Chỉ định thư mục chứa Dockerfile (chính là thư mục hiện tại)
+    container_name: cinebook_web
+    ports:
+      - "8888:8080"
+    environment:
+      # Sửa localhost thành host.docker.internal để Docker nối được vào SQL Server chạy ngoài máy tính bạn
+      - SPRING_DATASOURCE_URL=jdbc:sqlserver://host.docker.internal:1433;databaseName=cinebook_db;encrypt=true;trustServerCertificate=true;sendStringParametersAsUnicode=true
+      # Cấu hình để app thấy Redis cache (Chờ bạn code tính năng Cache)
+      - SPRING_DATA_REDIS_HOST=cinebook-redis
+      - SPRING_DATA_REDIS_PORT=6379
+      # Cấu hình MQ (Chờ bạn code tính năng Hàng đợi)
+      - SPRING_RABBITMQ_HOST=cinebook-rabbitmq
+      - SPRING_RABBITMQ_PORT=5672
+    volumes:
+      # Đồng bộ thư mục /uploads trong Docker với máy thật để khỏi mất ảnh
+      - ./uploads:/app/uploads
+    depends_on:
+      - cinebook-redis
+      - cinebook-rabbitmq
+    restart: always
+
+  # 2. Redis - Giữ ghế và Cache dữ liệu tốc độ cao (Chuẩn bị cho tính năng mới)
+  cinebook-redis:
+    image: redis:7-alpine
+    container_name: cinebook_redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    restart: always
+
+  # 3. RabbitMQ - Hàng đợi gửi Email và sinh QR không làm đơ trang (Chuẩn bị)
+  cinebook-rabbitmq:
+    image: rabbitmq:3-management-alpine # Phiên bản có giao diện theo dõi RabbitMQ
+    container_name: cinebook_rabbitmq
+    ports:
+      - "5672:5672" # Port chạy app 
+      - "15672:15672" # Port giao diện quản lý http://localhost:15672 (user: guest/guest)
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    restart: always
+
+# Định nghĩa chỗ lưu trữ an toàn (Database không bị xoá khi tắt container)
+volumes:
+  redis_data:
+  rabbitmq_data:

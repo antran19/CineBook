@@ -37,7 +37,7 @@
     <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
     
     <!-- CSS chính của ứng dụng -->
-    <link th:href="@{/css/main.css}" rel="stylesheet">
+    <link th:href="@{/css/main.css(v=3.0)}" rel="stylesheet">
 </head>
 <body>
 
@@ -50,8 +50,134 @@
         <div class="loader-text">Đang tải trang...</div>
     </div>
 
+    <!-- ===== CUSTOM PREMIUM NAVBAR STYLES ===== -->
+    <style>
+        .premium-navbar {
+            background: rgba(15, 15, 22, 0.85) !important;
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+            padding: 12px 0;
+            transition: all 0.3s ease;
+        }
+        .premium-navbar .nav-link:not(.nav-badge-link) {
+            font-size: 0.95rem;
+            font-weight: 500;
+            color: rgba(255, 255, 255, 0.75) !important;
+            position: relative;
+            padding: 8px 16px !important;
+            transition: color 0.3s ease;
+        }
+        .premium-navbar .nav-link:not(.nav-badge-link):hover {
+            color: #fff !important;
+        }
+        .premium-navbar .nav-link:not(.nav-badge-link)::after {
+            content: '';
+            position: absolute;
+            bottom: 0px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 2px;
+            background: #e50914; /* Màu chủ đạo của nhánh điểm nhấn */
+            transition: width 0.3s ease;
+            border-radius: 2px;
+        }
+        .premium-navbar .nav-link:not(.nav-badge-link):hover::after {
+            width: 60%;
+        }
+
+        /* Badge-style Links for Staff/Admin */
+        .nav-badge-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 14px !important;
+            margin: 0 4px;
+            border-radius: 20px;
+            font-size: 0.85rem !important;
+            font-weight: 600 !important;
+            letter-spacing: 0.3px;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            text-decoration: none;
+        }
+        .nav-badge-link i { font-size: 1rem; }
+        
+        .badge-staff-scan {
+            background: rgba(255, 211, 42, 0.1);
+            color: #ffd32a !important;
+            border: 1px solid rgba(255, 211, 42, 0.25);
+        }
+        .badge-staff-scan:hover {
+            background: rgba(255, 211, 42, 0.2) !important;
+            box-shadow: 0 4px 12px rgba(255, 211, 42, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .badge-staff-dash {
+            background: rgba(15, 185, 177, 0.1);
+            color: #0fb9b1 !important;
+            border: 1px solid rgba(15, 185, 177, 0.25);
+        }
+        .badge-staff-dash:hover {
+            background: rgba(15, 185, 177, 0.2) !important;
+            box-shadow: 0 4px 12px rgba(15, 185, 177, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .badge-admin {
+            background: rgba(255, 63, 52, 0.1);
+            color: #ff3f34 !important;
+            border: 1px solid rgba(255, 63, 52, 0.25);
+        }
+        .badge-admin:hover {
+            background: rgba(255, 63, 52, 0.2) !important;
+            box-shadow: 0 4px 12px rgba(255, 63, 52, 0.2);
+            transform: translateY(-2px);
+        }
+
+        /* Modern Search Bar */
+        .premium-search {
+            background: rgba(255,255,255,0.06) !important;
+            border: 1px solid rgba(255,255,255,0.1) !important;
+            color: #fff !important;
+            border-radius: 20px 0 0 20px !important;
+            padding-left: 18px !important;
+            backdrop-filter: blur(5px);
+            transition: all 0.3s ease;
+        }
+        .premium-search:focus {
+            background: rgba(255,255,255,0.1) !important;
+            border-color: rgba(255,255,255,0.2) !important;
+            box-shadow: none !important;
+        }
+        .premium-search::placeholder { color: rgba(255,255,255,0.4) !important; }
+        
+        .premium-search-btn {
+            background: rgba(255,255,255,0.06) !important;
+            border: 1px solid rgba(255,255,255,0.1) !important;
+            border-left: none !important;
+            color: rgba(255,255,255,0.6) !important;
+            border-radius: 0 20px 20px 0 !important;
+            padding-right: 18px !important;
+            transition: all 0.3s ease;
+        }
+        .premium-search-btn:hover {
+            background: rgba(255,255,255,0.15) !important;
+            color: #fff !important;
+        }
+        
+        .premium-login-btn {
+            border-radius: 20px;
+            padding: 6px 16px;
+            font-weight: 500;
+            letter-spacing: 0.5px;
+        }
+    </style>
+
     <!-- ===== HEADER / NAVIGATION BAR ===== -->
-    <nav class="navbar navbar-expand-lg navbar-dark fixed-top">
+    <nav class="navbar navbar-expand-lg navbar-dark premium-navbar fixed-top">
         <div class="container">
             <!-- Logo -->
             <a class="navbar-brand" th:href="@{/}">
@@ -82,16 +208,28 @@
                             <i class="bi bi-geo-alt"></i> Hệ thống rạp
                         </a>
                     </li>
+                    
+                    <!-- Hiển thị lối tắt riêng cho Nhân viên ngay trên thanh menu -->
+                    <li class="nav-item" sec:authorize="hasAuthority('STAFF')">
+                        <a class="nav-link" th:href="@{/staff}">
+                            <i class="bi bi-person-badge"></i> Nhân viên
+                        </a>
+                    </li>
+                    
+                    <!-- Lối tắt cho Quản trị viên -->
+                    <li class="nav-item" sec:authorize="hasAuthority('ADMIN')">
+                        <a class="nav-link" th:href="@{/admin}">
+                            <i class="bi bi-shield-lock"></i> Quản trị
+                        </a>
+                    </li>
                 </ul>
                 
                 <!-- Thanh tìm kiếm phim -->
                 <form class="d-flex mx-3" th:action="@{/movies/search}" method="get" role="search">
-                    <div class="input-group" style="width: 280px;">
-                        <input type="search" name="q" class="form-control form-control-sm bg-dark text-light border-secondary"
-                               placeholder="Tìm phim, đạo diễn..." aria-label="Tìm kiếm"
-                               style="border-radius: 20px 0 0 20px;">
-                        <button class="btn btn-outline-secondary btn-sm" type="submit"
-                                style="border-radius: 0 20px 20px 0;">
+                    <div class="input-group" style="width: 250px;">
+                        <input type="search" name="q" class="form-control form-control-sm premium-search"
+                               placeholder="Tìm phim, đạo diễn..." aria-label="Tìm kiếm">
+                        <button class="btn btn-sm premium-search-btn" type="submit">
                             <i class="bi bi-search"></i>
                         </button>
                     </div>
@@ -105,13 +243,13 @@
                     -->
                     
                     <!-- Chưa đăng nhập → Hiển thị nút Đăng nhập / Đăng ký -->
-                    <li class="nav-item" sec:authorize="!isAuthenticated()">
-                        <a class="nav-link" th:href="@{/auth/login}">
-                            <i class="bi bi-box-arrow-in-right"></i> Đăng nhập
+                    <li class="nav-item d-flex align-items-center" sec:authorize="!isAuthenticated()">
+                        <a class="nav-link" th:href="@{/auth/login}" style="font-weight: 500;">
+                            Đăng nhập
                         </a>
                     </li>
-                    <li class="nav-item" sec:authorize="!isAuthenticated()">
-                        <a class="btn btn-accent btn-sm ms-2" th:href="@{/auth/register}">
+                    <li class="nav-item d-flex align-items-center" sec:authorize="!isAuthenticated()">
+                        <a class="btn btn-accent btn-sm ms-2 premium-login-btn" th:href="@{/auth/register}">
                             Đăng ký
                         </a>
                     </li>
@@ -494,6 +632,109 @@
         });
     })();
     </script>
+
+    <!-- ===== D4: MOBILE BOTTOM NAVIGATION (App-like experience) ===== -->
+    <nav class="mobile-bottom-nav d-md-none" id="mobileBottomNav">
+        <a th:href="@{/}" class="mobile-nav-item" data-path="/">
+            <i class="bi bi-house-door"></i>
+            <span>Trang chủ</span>
+        </a>
+        <a th:href="@{/movies}" class="mobile-nav-item" data-path="/movies">
+            <i class="bi bi-camera-reels"></i>
+            <span>Phim</span>
+        </a>
+        <a th:href="@{/cinemas}" class="mobile-nav-item" data-path="/cinemas">
+            <i class="bi bi-geo-alt"></i>
+            <span>Rạp chiếu</span>
+        </a>
+        <a sec:authorize="isAuthenticated()" th:href="@{/bookings/history}" class="mobile-nav-item" data-path="/bookings">
+            <i class="bi bi-ticket-perforated"></i>
+            <span>Vé của tôi</span>
+        </a>
+        <a sec:authorize="!isAuthenticated()" th:href="@{/auth/login}" class="mobile-nav-item" data-path="/auth">
+            <i class="bi bi-box-arrow-in-right"></i>
+            <span>Đăng nhập</span>
+        </a>
+        <a sec:authorize="isAuthenticated()" th:href="@{/profile}" class="mobile-nav-item" data-path="/profile">
+            <i class="bi bi-person-circle"></i>
+            <span>Tài khoản</span>
+        </a>
+    </nav>
+    <script>
+    // Highlight active mobile nav item based on current URL
+    (function(){
+        var path = window.location.pathname;
+        var items = document.querySelectorAll('#mobileBottomNav .mobile-nav-item');
+        items.forEach(function(item) {
+            var dp = item.getAttribute('data-path');
+            if (dp === '/' && path === '/') item.classList.add('active');
+            else if (dp !== '/' && path.startsWith(dp)) item.classList.add('active');
+        });
+    })();
+    </script>
+    <style>
+        /* Mobile Bottom Nav CSS */
+        .mobile-bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 65px;
+            background: rgba(15, 15, 22, 0.95);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            z-index: 1020;
+            padding-bottom: env(safe-area-inset-bottom);
+            box-shadow: 0 -5px 25px rgba(0,0,0,0.5);
+        }
+        .mobile-nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: rgba(255, 255, 255, 0.5);
+            text-decoration: none;
+            width: 20%;
+            height: 100%;
+            transition: all 0.2s ease;
+        }
+        .mobile-nav-item i {
+            font-size: 1.3rem;
+            margin-bottom: 2px;
+            transition: all 0.3s ease;
+        }
+        .mobile-nav-item span {
+            font-size: 0.65rem;
+            font-weight: 500;
+        }
+        .mobile-nav-item.active {
+            color: #E50914;
+        }
+        .mobile-nav-item.active i {
+            transform: translateY(-3px) scale(1.15);
+        }
+        .mobile-nav-item:hover {
+            color: rgba(255, 255, 255, 0.9);
+        }
+        
+        @media (max-width: 767px) {
+            body { padding-bottom: 65px; }
+            .site-footer { padding-bottom: 85px; text-align: center; }
+            /* Ẩn các link điều hướng cơ bản trên top navbar để chuyển xuống dưới dọn chỗ cho thanh search */
+            .navbar-collapse .navbar-nav:first-child .nav-item { display: none !important; }
+            /* Vẫn cho hiện thanh tìm kiếm và form search lớn */
+            form[role="search"] { width: 100%; margin: 10px 0 !important; }
+            form[role="search"] .input-group { width: 100% !important; }
+            .chat-widget-container { bottom: 85px !important; }
+            .chat-bubble-btn { bottom: 80px !important; }
+            /* Cải thiện màn hình seat map trên mobile */
+            .seat-map-container { overflow-x: auto; padding-bottom: 15px; }
+        }
+    </style>
 
     <!-- ===== FOOTER ===== -->
     <footer class="site-footer">

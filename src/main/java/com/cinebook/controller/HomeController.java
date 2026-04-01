@@ -36,6 +36,8 @@ public class HomeController {
     @GetMapping({"/", "/home"})
     public String home(Model model) {
         var nowShowing = movieRepository.findByStatus(MovieStatus.NOW_SHOWING);
+        // Sắp xếp theo rating giảm dần để phim hot nhất hiện trên banner đầu tiên
+        nowShowing.sort((a, b) -> Double.compare(b.getRating(), a.getRating()));
         var comingSoon = movieRepository.findByStatus(MovieStatus.COMING_SOON);
         model.addAttribute("nowShowingMovies", nowShowing);
         model.addAttribute("comingSoonMovies", comingSoon);

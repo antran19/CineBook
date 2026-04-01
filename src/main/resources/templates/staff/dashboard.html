@@ -19,14 +19,14 @@
             </div>
         </div>
         <div class="col-md-6">
-            <a th:href="@{/staff/check-ticket}" class="text-decoration-none">
+            <a th:href="@{/staff/check-in}" class="text-decoration-none">
                 <div class="stat-card" style="cursor: pointer;">
                     <div class="stat-icon" style="background: linear-gradient(135deg, #3742fa, #70a1ff);">
                         <i class="bi bi-qr-code-scan"></i>
                     </div>
                     <div class="stat-info">
                         <span class="stat-value">Soát vé</span>
-                        <span class="stat-label">Nhập mã vé để kiểm tra →</span>
+                        <span class="stat-label">Quét QR hoặc nhập mã vé →</span>
                     </div>
                 </div>
             </a>
@@ -37,10 +37,10 @@
         <div class="admin-card-header"><h6><i class="bi bi-info-circle"></i> Hướng dẫn</h6></div>
         <div class="admin-card-body">
             <ol style="line-height: 2;">
-                <li>Vào <strong>Soát vé</strong> → Nhập mã vé khách hàng</li>
-                <li>Kiểm tra trạng thái: <span class="badge bg-success">CONFIRMED</span> = Vé hợp lệ</li>
-                <li>Nhấn <strong>"Đánh dấu đã sử dụng"</strong> sau khi cho khách vào phòng</li>
-                <li>Vé chuyển sang <span class="badge bg-info">USED</span> = Đã soát</li>
+                <li>Vào <strong>Soát vé</strong> → Quét mã QR trên vé khách hàng hoặc nhập mã vé thủ công</li>
+                <li>Hệ thống tự động kiểm tra trạng thái vé và đánh dấu <span class="badge bg-info">USED</span></li>
+                <li>Vé hợp lệ (<span class="badge bg-success">CONFIRMED</span>) sẽ được check-in thành công</li>
+                <li>Vé đã sử dụng hoặc hủy sẽ bị từ chối tự động</li>
             </ol>
         </div>
     </div>
